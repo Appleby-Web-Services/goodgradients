@@ -104,6 +104,18 @@ export function Header({
             {/* Right: Spacer for balance */}
             <div className="w-10" />
           </div>
+
+          {/* Search. Same field as the desktop filter bar; 16px text so iOS
+              does not zoom the page when it takes focus. */}
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search..."
+            aria-label="Search gradients"
+            data-testid="mobile-search"
+            className="mt-3 h-9 w-full rounded-md border border-border bg-card px-3 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          />
         </div>
       </header>
     );
