@@ -207,16 +207,32 @@ export function getShareableURL(state: Partial<AppState>): string {
 }
 
 /**
+ * Build the address-bar URL for a state.
+ *
+ * Campaign parameters (utm_*) are not app state, but they have to outlive the
+ * rewrite: the first URL sync runs ~150ms after load, while the analytics
+ * client is loaded lazily after idle and reads attribution from the URL it
+ * finds then. Dropping them here meant every campaign visit was recorded as
+ * direct traffic. They are carried over from the current URL untouched, and
+ * deliberately not added to share links (see getShareableURL).
+ */
+export function buildURL(
+  state: Partial<AppState>,
+  current: Pick<Location, "pathname" | "search"> = window.location,
+): string {
+  const params = serializeStateToURL(state);
+  new URLSearchParams(current.search).forEach((value, key) => {
+    if (key.startsWith("utm_")) params.append(key, value);
+  });
+  const queryString = params.toString();
+  return queryString ? `${current.pathname}?${queryString}` : current.pathname;
+}
+
+/**
  * Update URL without triggering navigation (replaceState)
  */
 export function updateURL(state: Partial<AppState>): void {
-  const params = serializeStateToURL(state);
-  const queryString = params.toString();
-  const newURL = queryString
-    ? `${window.location.pathname}?${queryString}`
-    : window.location.pathname;
-
-  window.history.replaceState(null, "", newURL);
+  window.history.replaceState(null, "", buildURL(state));
 }
 
 /**
@@ -224,13 +240,7 @@ export function updateURL(state: Partial<AppState>): void {
  * This enables browser back/forward navigation
  */
 export function pushURL(state: Partial<AppState>): void {
-  const params = serializeStateToURL(state);
-  const queryString = params.toString();
-  const newURL = queryString
-    ? `${window.location.pathname}?${queryString}`
-    : window.location.pathname;
-
-  window.history.pushState(null, "", newURL);
+  window.history.pushState(null, "", buildURL(state));
 }
 
 /**
@@ -255,6 +265,9 @@ export function getMinimalShareState(state: AppState): Partial<AppState> {
   // Category filter
   if (state.category && state.category !== "All")
     minimal.category = state.category;
+
+  // Search query
+  if (state.searchQuery) minimal.searchQuery = state.searchQuery;
 
   // Color filter
   if (state.colors && state.colors.length > 0) minimal.colors = state.colors;
