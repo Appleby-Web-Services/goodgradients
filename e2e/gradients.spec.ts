@@ -667,3 +667,132 @@ test.describe("GoodGradients - Virtualized gallery", () => {
     expect(await page.locator('[data-testid="gradient-card"]').count()).toBe(all);
   });
 });
+
+/*
+  One test per defect found in the pre-launch audit. Each of these was broken
+  in production with a green suite, so each gets a check that fails if it
+  comes back.
+*/
+test.describe("GoodGradients - Launch regressions", () => {
+  const cards = '[data-testid="gradient-card"]';
+
+  async function openFirstCard(page: import("@playwright/test").Page) {
+    await page.goto("/");
+    await page.waitForSelector(cards, { timeout: 15000 });
+    const names = await page
+      .locator(`${cards} h2`)
+      .evaluateAll((els) => els.map((el) => (el.textContent ?? "").trim()));
+    await page.locator(cards).first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    return { dialog, names };
+  }
+
+  test("search query round-trips through the URL", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForSelector(cards, { timeout: 15000 });
+    const search = page.getByRole("searchbox", { name: "Search gradients" });
+    await search.fill("coral");
+    await expect(page).toHaveURL(/[?&]q=coral(&|$)/);
+
+    // A link carrying q restores the search and keeps it in the address bar
+    await page.goto("/?q=sunset");
+    await page.waitForSelector(cards, { timeout: 15000 });
+    await expect(search).toHaveValue("sunset");
+    await page.waitForTimeout(500); // past the URL sync debounce
+    await expect(page).toHaveURL(/[?&]q=sunset(&|$)/);
+  });
+
+  test("utm parameters survive the URL rewrite", async ({ page }) => {
+    await page.goto("/?utm_source=e2e&utm_campaign=launch");
+    await page.waitForSelector(cards, { timeout: 15000 });
+    await page.locator(cards).first().click();
+    await expect(page).toHaveURL(/[?&]g=/);
+    await expect(page).toHaveURL(/utm_source=e2e/);
+    await expect(page).toHaveURL(/utm_campaign=launch/);
+  });
+
+  test("arrow keys step through gradients while the modal is open", async ({
+    page,
+  }) => {
+    const { dialog, names } = await openFirstCard(page);
+    const title = dialog.getByRole("heading", { level: 2 });
+    await expect(title).toHaveText(names[0]!);
+
+    await page.keyboard.press("ArrowRight");
+    await expect(title).toHaveText(names[1]!);
+    await page.keyboard.press("ArrowRight");
+    await expect(title).toHaveText(names[2]!);
+    await page.keyboard.press("ArrowLeft");
+    await expect(title).toHaveText(names[1]!);
+  });
+
+  test("modal keeps the gradient's name when type and angle change", async ({
+    page,
+  }) => {
+    const { dialog, names } = await openFirstCard(page);
+    const title = dialog.getByRole("heading", { level: 2 });
+    await dialog.getByText("Gradient Settings").click();
+    await dialog.getByRole("button", { name: /Radial/i }).click();
+    await expect(page).toHaveURL(/type=radial/);
+    await expect(title).toHaveText(names[0]!);
+
+    await dialog.getByRole("button", { name: /Conic/i }).click();
+    await dialog.getByLabel("Gradient angle").fill("90");
+    await expect(page).toHaveURL(/angle=90/);
+    await expect(title).toHaveText(names[0]!);
+  });
+
+  test("Tailwind tab emits classes Tailwind can compile", async ({ page }) => {
+    const { dialog } = await openFirstCard(page);
+    await dialog.getByText("Gradient Settings").click();
+    await dialog.getByRole("button", { name: /Radial/i }).click();
+    await dialog.getByRole("button", { name: "Tailwind" }).click();
+
+    const code = dialog.locator("pre");
+    await expect(code).toContainText("bg-[radial-gradient(circle,#");
+    await expect(code).not.toContainText("%23");
+  });
+
+  test("opening the modal logs no missing-description warning", async ({
+    page,
+  }) => {
+    const messages: string[] = [];
+    page.on("console", (m) => messages.push(m.text()));
+    await openFirstCard(page);
+    await page.waitForTimeout(300);
+    expect(messages.filter((m) => m.includes("Description"))).toEqual([]);
+  });
+
+  test("mobile has a working search field", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.waitForSelector(cards, { timeout: 15000 });
+    const search = page.getByRole("searchbox", { name: "Search gradients" });
+    await expect(search).toBeVisible();
+    await search.fill("zzzz-no-such-gradient");
+    await expect(page.getByText("No gradients found")).toBeVisible();
+    await search.fill("coral");
+    await expect(page.locator(cards).first()).toBeVisible();
+    await expect(page).toHaveURL(/[?&]q=coral(&|$)/);
+  });
+
+  test("floating buttons do not overlap", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.waitForSelector(cards, { timeout: 15000 });
+    await page.evaluate(() => window.scrollTo(0, 2000));
+    const scrollTop = page.getByRole("button", { name: "Scroll to top" });
+    await expect(scrollTop).toHaveCSS("opacity", "1");
+    const a = (await scrollTop.boundingBox())!;
+    const b = (await page
+      .getByRole("button", { name: /Switch to (light|dark) mode/ })
+      .boundingBox())!;
+    const overlaps =
+      a.x < b.x + b.width &&
+      b.x < a.x + a.width &&
+      a.y < b.y + b.height &&
+      b.y < a.y + a.height;
+    expect(overlaps).toBe(false);
+  });
+});
