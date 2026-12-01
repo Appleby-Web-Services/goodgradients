@@ -51,6 +51,10 @@ import {
   convertGradientColors,
   COLOR_FORMAT_OPTIONS,
 } from "@/lib/color-format";
+import {
+  tailwindGradientClasses,
+  tailwindAnimationClasses,
+} from "@/lib/tailwind-export";
 import { useColorSpelling } from "@/hooks/useLocale";
 
 interface GradientDetailProps {
@@ -320,44 +324,44 @@ background-clip: text;${animProps}`,
           ? "text-black"
           : `text-[${textColor}]`;
 
-    // Build gradient classes
-    let gradientClasses: string;
-    if (gradientDef.type === "linear" && formattedColors.length === 2) {
-      const from = formattedColors[0]?.replace("#", "") ?? "";
-      const to = formattedColors[1]?.replace("#", "") ?? "";
-      gradientClasses = `bg-gradient-to-br from-[#${from}] to-[#${to}]`;
-    } else {
-      const encodedColors = formattedColors.join(",").replace(/#/g, "%23");
-      const gradientType =
-        gradientDef.type === "radial"
-          ? `radial-gradient(circle_at_center,${encodedColors})`
-          : gradientDef.type === "conic"
-            ? `conic-gradient(from_${gradientDef.angle}deg_at_center,${encodedColors})`
-            : `linear-gradient(${gradientDef.angle}deg,${encodedColors})`;
-      gradientClasses = `bg-[${gradientType}]`;
-    }
+    /* Gradient classes, plus the selected animation so the tab matches the
+       preview. The keyframes cannot be expressed as a class, so they follow
+       the markup as a <style> block. */
+    const animationClasses = selectedAnimation
+      ? tailwindAnimationClasses(selectedAnimation.property)
+      : "";
+    const gradientClasses = [
+      tailwindGradientClasses(gradientDef, colorFormat),
+      animationClasses,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const keyframes =
+      selectedAnimation && animationClasses
+        ? `\n\n<style>\n${selectedAnimation.keyframes}\n</style>`
+        : "";
 
     switch (previewMode) {
       case "button":
         return `<button class="${gradientClasses} ${textColorClass} px-6 py-3 rounded-lg font-semibold border-0 cursor-pointer hover:opacity-90 transition-opacity">
   Click me
-</button>`;
+</button>${keyframes}`;
 
       case "badge":
         return `<span class="${gradientClasses} ${textColorClass} inline-block px-3 py-1 rounded-full text-sm font-medium">
   New
-</span>`;
+</span>${keyframes}`;
 
       case "text":
         return `<h1 class="${gradientClasses} bg-clip-text text-transparent font-bold text-4xl">
   Gradient Text
-</h1>`;
+</h1>${keyframes}`;
 
       case "background":
       default:
         return `<div class="${gradientClasses}">
   <!-- Your content -->
-</div>`;
+</div>${keyframes}`;
     }
   })();
 
