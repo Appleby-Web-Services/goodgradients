@@ -19,6 +19,7 @@ const GradientDetail = lazy(() =>
 );
 import { useAppState } from "./hooks/useAppState";
 import { useKeyboard } from "./hooks/useKeyboard";
+import { trackEvent } from "./lib/analytics";
 import { gradients } from "./data/gradients";
 import {
   decodeGradient,
@@ -98,6 +99,7 @@ function Gallery() {
         const gradientDef = decodeGradient(state.selectedGradient);
         if (gradientDef) {
           await navigator.clipboard.writeText(gradientToCSS(gradientDef));
+          trackEvent("gradient_copied", { format: "css", source: "keyboard" });
           toast.success("Copied to clipboard");
         }
       }

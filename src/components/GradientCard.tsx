@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, useState } from "react";
 import { toast } from "./Toast";
 import { Copy, Check } from "./icons";
+import { trackEvent } from "@/lib/analytics";
 import { HeartButton } from "./HeartButton";
 import { applyAnimationSpeed } from "./AnimationSpeedSlider";
 import { Button } from "./ui/button";
@@ -83,6 +84,7 @@ export const GradientCard = memo(function GradientCard({
     (e: React.MouseEvent) => {
       e.stopPropagation();
       navigator.clipboard.writeText(`background: ${displayGradient};`);
+      trackEvent("gradient_copied", { format: "css", source: "card" });
       setCopied(true);
       toast.success("CSS copied");
       setTimeout(() => setCopied(false), 1500);

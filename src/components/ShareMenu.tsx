@@ -3,6 +3,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Button } from './ui/button';
 import { Share2 } from './icons';
 import { toast } from './Toast';
+import { trackEvent } from '@/lib/analytics';
 
 interface ShareMenuProps {
   getShareUrl: () => string;
@@ -15,6 +16,7 @@ export function ShareMenu({ getShareUrl, gradientName }: ShareMenuProps) {
   const handleCopyLink = useCallback(async () => {
     const url = getShareUrl();
     await navigator.clipboard.writeText(url);
+    trackEvent('share_link_copied', {});
     toast.success('Link copied to clipboard');
     setOpen(false);
   }, [getShareUrl]);

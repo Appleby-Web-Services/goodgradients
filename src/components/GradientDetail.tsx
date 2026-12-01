@@ -56,6 +56,10 @@ import {
   tailwindAnimationClasses,
 } from "@/lib/tailwind-export";
 import { useColorSpelling } from "@/hooks/useLocale";
+import { trackEvent } from "@/lib/analytics";
+
+const CODE_TABS = ["css", "tailwind", "swift", "kotlin", "ai"] as const;
+type CodeTab = (typeof CODE_TABS)[number];
 
 interface GradientDetailProps {
   gradientDef: GradientDefinition | null;
@@ -106,9 +110,7 @@ export function GradientDetail({
   const [fullscreenMode, setFullscreenMode] = useState<
     "background" | "button" | "badge" | "text" | null
   >(null);
-  const [codeTab, setCodeTab] = useState<
-    "css" | "tailwind" | "swift" | "kotlin" | "ai"
-  >("css");
+  const [codeTab, setCodeTab] = useState<CodeTab>("css");
   const [showSettings, setShowSettings] = useState(false);
   const [showAnimation, setShowAnimation] = useState(false);
   const [customTextColor, setCustomTextColor] = useState<string | null>(null);
@@ -188,13 +190,33 @@ export function GradientDetail({
     [isAnimating, parseAnimationStyle, animationSpeed],
   );
 
-  const handleCopy = useCallback(async (text: string, id: string) => {
-    const success = await copyToClipboard(text);
-    if (success) {
-      setCopiedId(id);
-      toast.success("Copied to clipboard");
-      setTimeout(() => setCopiedId(null), 2000);
-    }
+  const handleCopy = useCallback(
+    async (text: string, id: string) => {
+      const success = await copyToClipboard(text);
+      if (success) {
+        setCopiedId(id);
+        toast.success("Copied to clipboard");
+        setTimeout(() => setCopiedId(null), 2000);
+        /* ids are an export tab name, or `color-N` / `text-N` for a swatch */
+        const format = id.startsWith("color-")
+          ? "color"
+          : id.startsWith("text-")
+            ? "text_color"
+            : id;
+        trackEvent("gradient_copied", {
+          format,
+          source: "modal",
+          color_format: colorFormat,
+          animation: selectedAnimationId,
+        });
+      }
+    },
+    [colorFormat, selectedAnimationId],
+  );
+
+  const handleCodeTabChange = useCallback((tab: CodeTab) => {
+    setCodeTab(tab);
+    trackEvent("export_format_changed", { format: tab });
   }, []);
 
   const handleTypeChange = useCallback(
@@ -1209,11 +1231,11 @@ ${selectedAnimation ? `Animation: ${selectedAnimation.name} - ${selectedAnimatio
             {/* Tab Buttons + Copy + Color Format */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
               <div className="flex gap-1 overflow-x-auto pb-1 -mb-1">
-                {(["css", "tailwind", "swift", "kotlin", "ai"] as const).map(
+                {CODE_TABS.map(
                   (tab) => (
                     <button
                       key={tab}
-                      onClick={() => setCodeTab(tab)}
+                      onClick={() => handleCodeTabChange(tab)}
                       className={cn(
                         "px-2.5 sm:px-3 py-1.5 text-xs rounded transition-colors whitespace-nowrap flex-shrink-0",
                         codeTab === tab
