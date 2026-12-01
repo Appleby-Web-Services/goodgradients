@@ -79,7 +79,7 @@ export function Footer() {
             <ul className="space-y-2 text-xs">
               <li>
                 <a
-                  href="https://github.com/applebya/goodgradients"
+                  href="https://github.com/Appleby-Web-Services/goodgradients"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-muted-foreground hover:text-foreground transition-colors"
@@ -130,7 +130,7 @@ export function Footer() {
           {/* Attribution */}
           <p className="text-xs text-muted-foreground">
             <a
-              href="https://github.com/applebya/goodgradients"
+              href="https://github.com/Appleby-Web-Services/goodgradients"
               target="_blank"
               rel="noopener noreferrer"
               className="text-muted-foreground hover:text-foreground transition-colors"

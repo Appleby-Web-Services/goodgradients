@@ -4,7 +4,7 @@
 export function GitHubCorner() {
   return (
     <a
-      href="https://github.com/applebya/goodgradients"
+      href="https://github.com/Appleby-Web-Services/goodgradients"
       target="_blank"
       rel="noopener noreferrer"
       className="github-corner fixed top-0 right-0 z-50"

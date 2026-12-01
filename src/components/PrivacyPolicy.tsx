@@ -136,7 +136,7 @@ export function PrivacyPolicy() {
               Good Gradients is open source. You can review the entire codebase
               on{" "}
               <a
-                href="https://github.com/applebya/goodgradients"
+                href="https://github.com/Appleby-Web-Services/goodgradients"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-blue-400 hover:text-blue-300"
@@ -152,7 +152,7 @@ export function PrivacyPolicy() {
             <p>
               Questions about this policy? Open an issue on{" "}
               <a
-                href="https://github.com/applebya/goodgradients/issues"
+                href="https://github.com/Appleby-Web-Services/goodgradients/issues"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-blue-400 hover:text-blue-300"
