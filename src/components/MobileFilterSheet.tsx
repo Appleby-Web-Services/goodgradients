@@ -13,6 +13,7 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
+  SheetDescription,
   SheetFooter,
   SheetTrigger,
 } from "./ui/sheet";
@@ -202,6 +203,9 @@ export function MobileFilterSheet({
       <SheetContent side="bottom" className="max-h-[80vh] overflow-y-auto">
         <SheetHeader>
           <SheetTitle>Filters</SheetTitle>
+          <SheetDescription className="sr-only">
+            Filter the gallery and choose how gradients are displayed.
+          </SheetDescription>
         </SheetHeader>
 
         <div className="space-y-6 py-4 px-4">

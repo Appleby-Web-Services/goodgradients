@@ -21,7 +21,13 @@ import {
 } from "./AnimationSpeedSlider";
 import { animations, getAnimationById } from "@/data/animations";
 import type { Animation, ColorFormat, UIPreviewMode } from "@/types";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "./ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import {
   Tooltip,
@@ -635,6 +641,9 @@ ${selectedAnimation ? `Animation: ${selectedAnimation.name} - ${selectedAnimatio
               <DialogTitle className="flex items-center gap-2 text-xl font-semibold tracking-tight">
                 {gradientName ?? "Custom Gradient"}
               </DialogTitle>
+              <DialogDescription className="sr-only">
+                Preview this gradient, adjust its settings and copy the code.
+              </DialogDescription>
               <div className="flex items-center gap-1">
                 <ShareMenu
                   getShareUrl={onShare}
