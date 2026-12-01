@@ -4,7 +4,10 @@ import { useIsMobile } from "@/hooks/useMediaQuery";
 export function Footer() {
   const isMobile = useIsMobile();
   return (
-    <footer className="border-t border-border/50 py-8 mt-8">
+    /* Bottom padding clears the fixed theme toggle and scroll-to-top stack
+       (120px tall), which otherwise sits on the last line of the footer once
+       the page is scrolled to the end. */
+    <footer className="border-t border-border/50 pt-8 pb-32 mt-8">
       <div className="max-w-[1400px] mx-auto px-6">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           {/* Brand - hidden on mobile since logo is in sticky header */}

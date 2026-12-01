@@ -33,7 +33,10 @@ export function ScrollToTop() {
       size="icon"
       variant="secondary"
       className={cn(
-        "fixed bottom-6 right-6 z-40 h-12 w-12 rounded-full shadow-lg",
+        /* Stacked directly above the theme toggle (bottom-4 right-4, 40px):
+           same centre line, 16px gap. They used to share the corner and
+           overlap by 32px. */
+        "fixed bottom-[4.5rem] right-3 z-40 h-12 w-12 rounded-full shadow-lg",
         "bg-neutral-800 hover:bg-neutral-700 border border-neutral-700",
         "transition-all duration-200",
         isVisible
