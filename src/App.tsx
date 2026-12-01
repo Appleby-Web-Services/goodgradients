@@ -1,4 +1,4 @@
-import { useCallback, useState, lazy, Suspense, useMemo } from "react";
+import { useCallback, useState, lazy, Suspense } from "react";
 import { toast, useToastRegister } from "./components/Toast";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
@@ -20,23 +20,13 @@ const GradientDetail = lazy(() =>
 import { useAppState } from "./hooks/useAppState";
 import { useKeyboard } from "./hooks/useKeyboard";
 import { trackEvent } from "./lib/analytics";
-import { gradients } from "./data/gradients";
+import { decodeGradient, gradientToCSS } from "./lib/gradient-url";
 import {
-  decodeGradient,
-  gradientToCSS,
-  encodeGradient,
-  parseGradientCSS,
-} from "./lib/gradient-url";
+  filterGradients,
+  getAdjacentPreset,
+  getGradientName,
+} from "./lib/gallery";
 import type { GradientPreset } from "./types";
-
-// Pre-compute encoded gradients for name lookup
-const encodedToNameMap = new Map<string, string>();
-gradients.forEach((g) => {
-  const def = parseGradientCSS(g.gradient);
-  if (def) {
-    encodedToNameMap.set(encodeGradient(def), g.name);
-  }
-});
 
 // Check if splash was shown within the last 24 hours
 const SPLASH_STORAGE_KEY = "goodgradients-splash-seen";
@@ -87,8 +77,48 @@ function Gallery() {
   // Register toast function
   useToastRegister();
 
+  /* Which card the open gradient came from. The encoded gradient alone cannot
+     say: several presets share the same colours, and the modal can change
+     type and angle. */
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
+
+  const selectPreset = useCallback(
+    (gradient: GradientPreset) => {
+      setActivePresetId(gradient.id);
+      actions.selectPreset(gradient);
+    },
+    [actions],
+  );
+
+  /* ←/→ step through the gallery in the order it is displayed, under the
+     current filters. The list is only built when a key is pressed. */
+  const stepGradient = (step: 1 | -1) => {
+    const current = state.selectedGradient
+      ? decodeGradient(state.selectedGradient)
+      : null;
+    if (!current) return;
+    const next = getAdjacentPreset(
+      filterGradients({
+        category: state.category,
+        searchQuery: state.searchQuery,
+        colors: state.colors,
+        tags: state.tags,
+        favorites,
+      }),
+      current,
+      step,
+      activePresetId,
+    );
+    if (next) selectPreset(next);
+  };
+  const isModalOpen = state.selectedGradient !== null;
+
   // Set up keyboard shortcuts
   useKeyboard({
+    /* Only bound while the modal is open: a bound shortcut swallows the key,
+       and the arrows have to keep scrolling the page otherwise. */
+    onNext: isModalOpen ? () => stepGradient(1) : undefined,
+    onPrevious: isModalOpen ? () => stepGradient(-1) : undefined,
     onEscape: () => {
       if (state.selectedGradient) {
         actions.selectGradient(null);
@@ -116,19 +146,8 @@ function Gallery() {
     },
   });
 
-  // Get the gradient name from the encoded gradient
-  const selectedGradientName = useMemo(() => {
-    if (!state.selectedGradient) return null;
-    return encodedToNameMap.get(state.selectedGradient) ?? null;
-  }, [state.selectedGradient]);
-
   // Handle gradient selection from gallery
-  const handleSelectGradient = useCallback(
-    (gradient: GradientPreset) => {
-      actions.selectPreset(gradient);
-    },
-    [actions],
-  );
+  const handleSelectGradient = selectPreset;
 
   // Handle share - returns the shareable URL
   const handleShare = useCallback(() => {
@@ -150,6 +169,12 @@ function Gallery() {
   // Get selected gradient definition (decoded from URL-encoded string)
   const selectedGradientDef = state.selectedGradient
     ? decodeGradient(state.selectedGradient)
+    : null;
+
+  /* Named after the preset whose colours it has, whatever the type and angle
+     have since been changed to. */
+  const selectedGradientName = selectedGradientDef
+    ? getGradientName(selectedGradientDef, activePresetId)
     : null;
 
   return (

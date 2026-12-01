@@ -9,9 +9,7 @@ import {
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { GradientCard, SkeletonCard } from "./GradientCard";
 import { Button } from "./ui/button";
-import { gradients } from "@/data/gradients";
-import { encodeGradient, parseGradientCSS } from "@/lib/gradient-url";
-import { filterGradientsByColors } from "@/lib/wizard";
+import { filterGradients, getEncodedGradient } from "@/lib/gallery";
 import { generateCSV, downloadCSV } from "@/lib/csv-export";
 import type {
   GradientPreset,
@@ -37,19 +35,6 @@ interface GradientGalleryProps {
   onToggleFavorite: (encodedGradient: string) => void;
   isFavorite: (encodedGradient: string) => boolean;
   onClearFilters: () => void;
-}
-
-// Pre-compute encoded gradients once at module load for performance
-const encodedGradientMap = new Map<string, string>();
-gradients.forEach((g) => {
-  const def = parseGradientCSS(g.gradient);
-  if (def) {
-    encodedGradientMap.set(g.id, encodeGradient(def));
-  }
-});
-
-function getEncodedGradient(preset: GradientPreset): string | null {
-  return encodedGradientMap.get(preset.id) ?? null;
 }
 
 // Hook to get responsive column count
@@ -187,46 +172,10 @@ export function GradientGallery({
 
   // colorFormat was removed from GradientCard (hex codes no longer shown on cards)
   // It's still passed here for API compatibility but not forwarded to cards
-  const filteredGradients = useMemo(() => {
-    let result: GradientPreset[] = gradients;
-
-    // Apply category filter first
-    if (category === "Favorites") {
-      result = result.filter((g) => {
-        const encoded = getEncodedGradient(g);
-        return encoded && favorites.includes(encoded);
-      });
-    } else if (category !== "All") {
-      result = result.filter((g) => g.category === category);
-    }
-
-    // Apply colors filter
-    if (colors.length > 0) {
-      result = filterGradientsByColors(result, colors);
-    }
-
-    // Apply tags filter (gradient must have ALL selected tags - AND logic)
-    if (tags.length > 0) {
-      result = result.filter((g) => tags.every((tag) => g.tags.includes(tag)));
-    }
-
-    // Apply search filter
-    if (searchQuery.trim()) {
-      const searchLower = searchQuery.toLowerCase();
-      result = result.filter(
-        (g) =>
-          g.name.toLowerCase().includes(searchLower) ||
-          g.description.toLowerCase().includes(searchLower) ||
-          g.tags.some((t) => t.toLowerCase().includes(searchLower)) ||
-          g.colors.some((c) => c.toLowerCase().includes(searchLower)),
-      );
-    }
-
-    // Sort by name alphabetically
-    result = [...result].sort((a, b) => a.name.localeCompare(b.name));
-
-    return result;
-  }, [category, searchQuery, colors, tags, favorites]);
+  const filteredGradients = useMemo(
+    () => filterGradients({ category, searchQuery, colors, tags, favorites }),
+    [category, searchQuery, colors, tags, favorites],
+  );
 
   // Calculate row count for virtualization
   const rowCount = Math.ceil(filteredGradients.length / columns);
