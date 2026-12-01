@@ -1,14 +1,59 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import tailwindcss from '@tailwindcss/vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
 
+/*
+  Emit dist/privacy/index.html: the built index.html with its own title and
+  canonical URL.
+
+  GitHub Pages has no rewrite rules, so /privacy had no file behind it. It was
+  answered by 404.html (status 404) which then redirected into the app. The
+  page worked for people but was a 404 to crawlers and link checkers. With a
+  real file at privacy/index.html the host answers 200 and the app renders the
+  policy from the pathname as before.
+*/
+const PRIVACY_TITLE = 'Privacy Policy - Good Gradients';
+function privacyPage(): Plugin {
+  return {
+    name: 'emit-privacy-page',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const index = bundle['index.html'];
+      if (!index || index.type !== 'asset' || typeof index.source !== 'string') {
+        this.error('emit-privacy-page: index.html not found in the bundle');
+      }
+      const replacements: [RegExp, string][] = [
+        [/<title>[\s\S]*?<\/title>/, `<title>${PRIVACY_TITLE}</title>`],
+        [
+          /<link rel="canonical" href="[^"]*"\s*\/?>/,
+          '<link rel="canonical" href="https://goodgradients.com/privacy/" />',
+        ],
+      ];
+      let html = index.source;
+      for (const [pattern, replacement] of replacements) {
+        if (!pattern.test(html)) {
+          this.error(`emit-privacy-page: ${pattern} did not match index.html`);
+        }
+        html = html.replace(pattern, replacement);
+      }
+      this.emitFile({
+        type: 'asset',
+        fileName: 'privacy/index.html',
+        source: html,
+      });
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    privacyPage(),
     visualizer({
       filename: 'bundle-stats.html',
       open: false,

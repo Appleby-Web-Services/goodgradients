@@ -1,6 +1,18 @@
+import { useEffect } from "react";
 import { ChevronLeft } from "./icons";
 
 export function PrivacyPolicy() {
+  /* The built privacy/index.html carries this title already; this covers the
+     routes that are served the main index.html (dev, the service worker's
+     navigation fallback, the 404 redirect). */
+  useEffect(() => {
+    const previous = document.title;
+    document.title = "Privacy Policy - Good Gradients";
+    return () => {
+      document.title = previous;
+    };
+  }, []);
+
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-300">
       <div className="max-w-3xl mx-auto px-4 py-12">

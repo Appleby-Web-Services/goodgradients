@@ -64,7 +64,7 @@ function markSplashSeen(): void {
 */
 export default function App() {
   const path = window.location.pathname;
-  if (path === "/privacy" || path === "/privacy.html") {
+  if (path === "/privacy" || path === "/privacy/" || path === "/privacy.html") {
     return <PrivacyPolicy />;
   }
   return <Gallery />;
