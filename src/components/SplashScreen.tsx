@@ -20,35 +20,6 @@ const splashGradientNames = [
   "Coral Sunset", // coral warmth
 ];
 
-// Check if we should skip splash (cached/returning user)
-function shouldSkipSplash(): boolean {
-  // Always show splash on localhost for development
-  if (
-    window.location.hostname === "localhost" ||
-    window.location.hostname === "127.0.0.1"
-  ) {
-    return false;
-  }
-
-  const CACHE_KEY = "goodgradients_splash_seen";
-  const CACHE_DURATION = 1000 * 60 * 30; // 30 minutes
-
-  try {
-    const cached = sessionStorage.getItem(CACHE_KEY);
-    if (cached) {
-      const timestamp = parseInt(cached, 10);
-      if (Date.now() - timestamp < CACHE_DURATION) {
-        return true;
-      }
-    }
-    // Mark as seen
-    sessionStorage.setItem(CACHE_KEY, Date.now().toString());
-  } catch {
-    // sessionStorage not available
-  }
-  return false;
-}
-
 export function SplashScreen({
   onComplete,
   minDuration = 2000,
@@ -78,13 +49,6 @@ export function SplashScreen({
   );
 
   useEffect(() => {
-    // Skip splash for cached users
-    if (shouldSkipSplash()) {
-      setShouldRender(false);
-      onComplete();
-      return;
-    }
-
     // Entrance animation complete
     const holdTimer = setTimeout(() => setPhase("hold"), 600);
     // Begin exit

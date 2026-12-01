@@ -11,6 +11,7 @@ import {
   isValidHexColor,
   isValidGradientDefinition,
   type GradientDefinition,
+  type GradientType,
 } from "./gradient-url";
 
 describe("isValidHexColor", () => {
@@ -45,7 +46,7 @@ describe("isValidGradientDefinition", () => {
 
   it("rejects invalid gradient type", () => {
     const invalid = {
-      type: "invalid" as any,
+      type: "invalid" as unknown as GradientType,
       angle: 135,
       stops: [
         { color: "667eea", position: 0 },
@@ -254,8 +255,8 @@ describe("decodeGradient (internal storage format)", () => {
   });
 
   it("returns null for null/undefined", () => {
-    expect(decodeGradient(null as any)).toBe(null);
-    expect(decodeGradient(undefined as any)).toBe(null);
+    expect(decodeGradient(null as unknown as string)).toBe(null);
+    expect(decodeGradient(undefined as unknown as string)).toBe(null);
   });
 
   it("normalizes colors to lowercase", () => {
@@ -667,7 +668,7 @@ describe("parseGradientCSS", () => {
   it("returns null for invalid CSS", () => {
     expect(parseGradientCSS("")).toBe(null);
     expect(parseGradientCSS("not-a-gradient")).toBe(null);
-    expect(parseGradientCSS(null as any)).toBe(null);
+    expect(parseGradientCSS(null as unknown as string)).toBe(null);
   });
 });
 

@@ -119,19 +119,15 @@ export function GradientDetail({
   const [codeTab, setCodeTab] = useState<CodeTab>("css");
   const [showSettings, setShowSettings] = useState(false);
   const [showAnimation, setShowAnimation] = useState(false);
-  const [customTextColor, setCustomTextColor] = useState<string | null>(null);
+  /* A text colour override belongs to the gradient it was picked against, so
+     it is stored with that gradient's colours and ignored for any other. */
+  const [customText, setCustomText] = useState<{
+    colorsKey: string;
+    color: string;
+  } | null>(null);
 
   // Locale-aware spelling
   const spelling = useColorSpelling();
-
-  // Reset state when modal closes
-  useEffect(() => {
-    if (!isOpen) {
-      setIsFullscreen(false);
-      setFullscreenMode(null);
-      setCustomTextColor(null);
-    }
-  }, [isOpen]);
 
   // Close fullscreen on Escape key
   useEffect(() => {
@@ -248,6 +244,12 @@ export function GradientDetail({
   const displayGradient = gradientToCSS(gradientDef);
   const colors = getGradientColors(gradientDef);
   const avgColor = getGradientAverageColor(colors);
+
+  const colorsKey = colors.join(",");
+  const customTextColor =
+    customText?.colorsKey === colorsKey ? customText.color : null;
+  const setCustomTextColor = (color: string | null) =>
+    setCustomText(color === null ? null : { colorsKey, color });
 
   // Get best text colors - picks diverse options (one light, one dark)
   const bestTextColors = getDiverseTextColors(avgColor);
