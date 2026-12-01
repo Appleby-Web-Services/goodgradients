@@ -13,34 +13,35 @@ A curated collection of 500+ beautiful CSS gradients with animations, ready to u
 ## Features
 
 - **500+ Curated Gradients** - Hand-picked color combinations that look great together
-- **Live Animations** - 13 animation presets (shift, pulse, wave, breathe, and more)
+- **Live Animations** - 8 animation presets (shift, wave, flow, shimmer, sway, drift, pulse, breathe)
 - **Multiple Export Formats**
   - CSS (vanilla)
   - Tailwind CSS (with arbitrary values)
   - SwiftUI
   - Kotlin/Jetpack Compose
   - AI Agent descriptions
-- **Color Format Options** - HEX, RGB, HSL output
+  - CSV download of the current list
+- **Color Format Options** - HEX, RGB, RGBA, HSL, HSLA output
 - **Accessibility Info** - WCAG contrast ratios and recommended text colors
 - **Favorites** - Save your favorite gradients (stored locally)
 - **URL Sharing** - Share any gradient configuration via URL
 - **Fullscreen Preview** - See how gradients look as backgrounds with sample content
-- **Keyboard Shortcuts** - Quick navigation with `/`, `Esc`, arrow keys
+- **Keyboard Shortcuts** - `/` to search, arrow keys to step through gradients, `c` to copy, `f` to favorite
 - **PWA Support** - Install as a desktop/mobile app
 
 ## Tech Stack
 
-- **Framework**: React 18 + TypeScript (strict mode)
-- **Build**: Vite
-- **Styling**: Tailwind CSS
-- **Testing**: Playwright E2E
+- **Framework**: React 19 + TypeScript (strict mode)
+- **Build**: Vite 6
+- **Styling**: Tailwind CSS 4
+- **Testing**: Vitest (unit) + Playwright (E2E, axe-core accessibility)
 - **Deployment**: GitHub Pages (PWA-enabled)
 
 ## Getting Started
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) (recommended) or Node.js 18+
+- [Bun](https://bun.sh/)
 
 ### Installation
 
@@ -61,11 +62,14 @@ The app will be available at `http://localhost:3000`.
 ### Scripts
 
 ```bash
-bun run dev      # Start development server
-bun run build    # Build for production
-bun run preview  # Preview production build
-bun run test     # Run Playwright E2E tests
-bun run test:ui  # Run tests with Playwright UI
+bun run dev          # Start development server
+bun run build        # Type-check and build for production
+bun run preview      # Preview production build
+bun run lint         # ESLint
+bun run test         # Vitest unit tests
+bun run test:e2e     # Playwright E2E + accessibility tests
+bun run test:e2e:ui  # Playwright with its UI
+bun run verify       # lint + unit tests + build + a11y and perf audits
 ```
 
 ## Project Structure
@@ -74,21 +78,26 @@ bun run test:ui  # Run tests with Playwright UI
 src/
 ├── components/
 │   ├── ui/              # Base UI components (button, dialog, etc.)
-│   ├── Header.tsx       # Search and filters
-│   ├── Footer.tsx       # Keyboard shortcuts display
+│   ├── Header.tsx       # Logo, search, filter bar / mobile filter sheet
+│   ├── Footer.tsx       # Resource links and attribution
 │   ├── GradientCard.tsx # Gallery card
-│   ├── GradientGallery.tsx  # Main grid layout
-│   └── GradientDetail.tsx   # Modal with exports
+│   ├── GradientGallery.tsx  # Virtualized grid
+│   └── GradientDetail.tsx   # Modal with previews and exports
 ├── data/
 │   ├── gradients.ts     # Gradient definitions
 │   └── animations.ts    # Animation presets
 ├── lib/
-│   ├── gradient-url.ts  # URL encoding/decoding
+│   ├── gradient-url.ts  # Gradient encoding/decoding
+│   ├── state.ts         # URL <-> app state
+│   ├── gallery.ts       # Filtering, naming, next/previous
+│   ├── tailwind-export.ts  # Tailwind class generation
+│   ├── analytics.ts     # PostHog (lazy) and typed events
 │   ├── contrast.ts      # WCAG contrast utilities
 │   ├── color-format.ts  # Color format conversion
 │   └── favorites.ts     # localStorage persistence
 ├── hooks/
-│   └── useAppState.ts   # Central state management
+│   ├── useAppState.ts   # Central state management
+│   └── useKeyboard.ts   # Keyboard shortcuts
 └── types.ts             # TypeScript definitions
 ```
 
@@ -97,8 +106,11 @@ src/
 | Key | Action |
 |-----|--------|
 | `/` | Focus search |
-| `Esc` | Close modal / clear search |
-| `←` `→` | Navigate gradients |
+| `Esc` | Close modal |
+| `←` `→` | Previous / next gradient (modal open) |
+| `c` | Copy gradient CSS (modal open) |
+| `f` | Toggle favorite (modal open) |
+| `Space` | Toggle animation (modal open) |
 
 ## Contributing
 
@@ -124,13 +136,13 @@ Gradients are defined in `src/data/gradients.ts`. See our [gradient submission t
 ## Running Tests
 
 ```bash
-# Run all tests
+# Unit tests (Vitest)
 bun run test
 
-# Run tests with UI
-bun run test:ui
+# E2E and accessibility tests (Playwright, starts the dev server itself)
+bun run test:e2e
 
-# Run specific test file
+# Run a specific E2E file
 bunx playwright test e2e/gradients.spec.ts
 ```
 
