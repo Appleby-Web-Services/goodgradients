@@ -14,6 +14,7 @@ import {
 } from "./gradient-url";
 import { SORT_ORDERS, type SortOrder } from "./order";
 import { getAnimationById } from "@/data/animations";
+import { allTags, categories } from "@/data/gradients";
 
 const DEFAULT_STATE: AppState = {
   view: "gallery",
@@ -41,6 +42,11 @@ const VALID_COLORS: WizardColor[] = [
   "Teal",
   "Neutral",
   "Multi",
+];
+const VALID_CATEGORIES: (GradientCategory | "All" | "Favorites")[] = [
+  "All",
+  "Favorites",
+  ...categories,
 ];
 const VALID_GRADIENT_TYPES: GradientTypeFilter[] = [
   "linear",
@@ -87,9 +93,16 @@ export function parseURLState(
   }
 
   // Category
+  /* Category and tags are matched against the real lists, ignoring case. A
+     value that is not in them (a typo, a tag since renamed) is dropped: kept,
+     it would filter the gallery down to "No gradients found". */
   const category = searchParams.get("c");
-  if (category)
-    state.category = category as GradientCategory | "All" | "Favorites";
+  if (category) {
+    const match = VALID_CATEGORIES.find(
+      (valid) => valid.toLowerCase() === category.toLowerCase(),
+    );
+    if (match) state.category = match;
+  }
 
   // Search query
   const query = searchParams.get("q");
@@ -116,7 +129,16 @@ export function parseURLState(
   // Parse tags filter (comma-separated)
   const tagsParam = searchParams.get("tags");
   if (tagsParam) {
-    const tagList = tagsParam.split(",").filter((t) => t.length > 0);
+    const tagList = [
+      ...new Set(
+        tagsParam
+          .split(",")
+          .map((t) =>
+            allTags.find((valid) => valid.toLowerCase() === t.toLowerCase()),
+          )
+          .filter((t): t is string => t !== undefined),
+      ),
+    ];
     if (tagList.length > 0) {
       state.tags = tagList;
     }
