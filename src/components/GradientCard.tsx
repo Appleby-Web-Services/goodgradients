@@ -5,6 +5,7 @@ import { trackEvent } from "@/lib/analytics";
 import { HeartButton } from "./HeartButton";
 import { applyAnimationSpeed } from "./AnimationSpeedSlider";
 import { transformGradient } from "@/lib/gradient";
+import { lowerCaseHex } from "@/lib/color-format";
 import { getAnimationById } from "@/data/animations";
 import { usePrefersReducedMotion } from "@/hooks/useMediaQuery";
 import { getGradientAverageColor, getBestTextColor } from "@/lib/contrast";
@@ -85,7 +86,9 @@ export const GradientCard = memo(function GradientCard({
   const handleQuickCopy = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      navigator.clipboard.writeText(`background: ${displayGradient};`);
+      navigator.clipboard.writeText(
+        `background: ${lowerCaseHex(displayGradient)};`,
+      );
       trackEvent("gradient_copied", { format: "css", source: "card" });
       setCopied(true);
       toast.success("CSS copied");

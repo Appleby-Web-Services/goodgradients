@@ -576,7 +576,7 @@ describe("gradientToCSS", () => {
       ],
     };
     expect(gradientToCSS(gradient)).toBe(
-      "linear-gradient(135deg, #667EEA 0%, #764BA2 100%)",
+      "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
     );
   });
 
@@ -590,7 +590,7 @@ describe("gradientToCSS", () => {
       ],
     };
     expect(gradientToCSS(gradient)).toBe(
-      "radial-gradient(circle, #3B82F6 0%, #1D4ED8 100%)",
+      "radial-gradient(circle, #3b82f6 0%, #1d4ed8 100%)",
     );
   });
 
@@ -604,7 +604,7 @@ describe("gradientToCSS", () => {
       ],
     };
     expect(gradientToCSS(gradient)).toBe(
-      "conic-gradient(from 45deg, #EC4899 0%, #8B5CF6 100%)",
+      "conic-gradient(from 45deg, #ec4899 0%, #8b5cf6 100%)",
     );
   });
 
@@ -619,7 +619,7 @@ describe("gradientToCSS", () => {
       ],
     };
     expect(gradientToCSS(gradient)).toBe(
-      "linear-gradient(90deg, #FF0000 0%, #00FF00 50%, #0000FF 100%)",
+      "linear-gradient(90deg, #ff0000 0%, #00ff00 50%, #0000ff 100%)",
     );
   });
 });
@@ -733,7 +733,7 @@ describe("getGradientColors", () => {
         { color: "764ba2", position: 100 },
       ],
     };
-    expect(getGradientColors(gradient)).toEqual(["#667EEA", "#764BA2"]);
+    expect(getGradientColors(gradient)).toEqual(["#667eea", "#764ba2"]);
   });
 
   it("extracts all colors from multi-stop gradient", () => {
@@ -747,9 +747,9 @@ describe("getGradientColors", () => {
       ],
     };
     expect(getGradientColors(gradient)).toEqual([
-      "#FF0000",
-      "#00FF00",
-      "#0000FF",
+      "#ff0000",
+      "#00ff00",
+      "#0000ff",
     ]);
   });
 });
@@ -778,7 +778,7 @@ describe("URL param integration scenarios", () => {
 
     // Generate CSS for display
     const css = gradientToCSS(decoded!);
-    expect(css).toBe("linear-gradient(135deg, #667EEA 0%, #764BA2 100%)");
+    expect(css).toBe("linear-gradient(135deg, #667eea 0%, #764ba2 100%)");
   });
 
   it("scenario: user modifies angle and shares", () => {
@@ -817,7 +817,7 @@ describe("URL param integration scenarios", () => {
 
     // Verify CSS output
     const css = gradientToCSS(radial);
-    expect(css).toBe("radial-gradient(circle, #667EEA 0%, #764BA2 100%)");
+    expect(css).toBe("radial-gradient(circle, #667eea 0%, #764ba2 100%)");
   });
 
   it("scenario: preset gradient gets encoded to URL", () => {

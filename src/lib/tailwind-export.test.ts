@@ -43,7 +43,7 @@ describe("tailwindGradientClasses", () => {
   it("compiles to the same gradient the CSS tab shows", async () => {
     const css = await build(tailwindGradientClasses(threeStop));
     expect(css).toContain(
-      "background-image: linear-gradient(90deg,#FF0000 0%,#00FF00 50%,#0000FF 100%)",
+      "background-image: linear-gradient(90deg,#ff0000 0%,#00ff00 50%,#0000ff 100%)",
     );
   });
 
@@ -51,11 +51,11 @@ describe("tailwindGradientClasses", () => {
     const radial = await build(
       tailwindGradientClasses({ ...threeStop, type: "radial" }),
     );
-    expect(radial).toContain("background-image: radial-gradient(circle,#FF0000 0%");
+    expect(radial).toContain("background-image: radial-gradient(circle,#ff0000 0%");
     const conic = await build(
       tailwindGradientClasses({ ...threeStop, type: "conic" }),
     );
-    expect(conic).toContain("background-image: conic-gradient(from 90deg,#FF0000 0%");
+    expect(conic).toContain("background-image: conic-gradient(from 90deg,#ff0000 0%");
   });
 
   it("compiles non-hex colour formats", async () => {
@@ -89,7 +89,7 @@ describe("tailwindGradientClasses", () => {
         { color: "764ba2", position: 100 },
       ],
     });
-    expect(cls).toBe("bg-[linear-gradient(45deg,#667EEA_0%,#764BA2_100%)]");
+    expect(cls).toBe("bg-[linear-gradient(45deg,#667eea_0%,#764ba2_100%)]");
   });
 });
 

@@ -37,8 +37,17 @@ export function convertColor(hex: string, format: ColorFormat): string {
   }
 }
 
+/**
+ * Hex colours in lower case, as the colour chips and swatch labels show them.
+ * The presets are stored in upper case; everything a visitor copies or
+ * downloads goes through here so one gradient reads the same everywhere.
+ */
+export function lowerCaseHex(css: string): string {
+  return css.replace(/#[a-fA-F0-9]{3,8}\b/g, (match) => match.toLowerCase());
+}
+
 export function convertGradientColors(gradientCss: string, format: ColorFormat): string {
-  if (format === 'hex') return gradientCss;
+  if (format === 'hex') return lowerCaseHex(gradientCss);
   return gradientCss.replace(/#[a-fA-F0-9]{6}/g, (match) => convertColor(match, format));
 }
 

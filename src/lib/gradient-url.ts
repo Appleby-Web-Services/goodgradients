@@ -363,7 +363,7 @@ function decodeLegacyGradient(encoded: string): GradientDefinition | null {
  */
 export function gradientToCSS(def: GradientDefinition): string {
   const stops = def.stops
-    .map((s) => `#${s.color.toUpperCase()} ${s.position}%`)
+    .map((s) => `#${s.color.toLowerCase()} ${s.position}%`)
     .join(", ");
 
   switch (def.type) {
@@ -515,5 +515,5 @@ export function createGradient(
  * Extracts hex colors from a gradient definition
  */
 export function getGradientColors(def: GradientDefinition): string[] {
-  return def.stops.map((s) => `#${s.color.toUpperCase()}`);
+  return def.stops.map((s) => `#${s.color.toLowerCase()}`);
 }
