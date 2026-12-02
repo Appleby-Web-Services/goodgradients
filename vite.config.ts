@@ -74,9 +74,21 @@ export default defineConfig({
            with a unicode-range, so the browser downloads only the subset it
            needs; the glob pulled every one of them regardless. They are picked
            up by the runtime cache below on first real use instead. */
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globPatterns: [
+          '**/*.{js,css,html,ico,png,svg}',
+          /* The three latin files the interface is set in (about 45 KB).
+             Left to the runtime cache they were missed: on a first visit the
+             page loads them before the service worker is in control, so an
+             offline reload fell back to a system monospace. */
+          'fonts/plex-mono-latin-*.woff2',
+          'assets/molle-latin-400-italic-*.woff2',
+        ],
+        /* Only the two real pages fall back to the app shell. Any other
+           address goes to the network and gets the host's 404 page, instead
+           of the gallery under a wrong URL. */
+        navigateFallbackAllowlist: [/^\/(privacy\/?)?(\?.*)?$/],
         /* The social card is for crawlers; no visitor's browser needs it. */
-        globIgnores: ['**/og-image.png'],
+        globIgnores: ['**/og-image.png', '404.html'],
         runtimeCaching: [
           {
             /* Self-hosted fonts, cached on first use. The google-fonts rule
