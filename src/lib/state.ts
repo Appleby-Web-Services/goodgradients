@@ -246,15 +246,32 @@ export function buildURL(
  * Update URL without triggering navigation (replaceState)
  */
 export function updateURL(state: Partial<AppState>): void {
-  window.history.replaceState(null, "", buildURL(state));
+  /* Keep the entry's own state object: it records whether this entry was
+     pushed for an open gradient (see pushURL). */
+  window.history.replaceState(window.history.state, "", buildURL(state));
 }
 
 /**
- * Push URL state to browser history (for modal open/close)
- * This enables browser back/forward navigation
+ * Push a history entry for a gradient that was just opened from the gallery.
+ * The entry is marked, so closing the gradient can tell "there is a gallery
+ * entry right under this one" (go back to it) from "this page was loaded on
+ * a shared link" (nothing of ours underneath).
  */
 export function pushURL(state: Partial<AppState>): void {
-  window.history.pushState(null, "", buildURL(state));
+  window.history.pushState({ [OPENED_HERE]: true }, "", buildURL(state));
+}
+
+const OPENED_HERE = "ggOpenedHere";
+
+/** True when the current history entry was pushed by opening a gradient. */
+export function isPushedGradientEntry(
+  historyState: unknown = window.history.state,
+): boolean {
+  return (
+    typeof historyState === "object" &&
+    historyState !== null &&
+    (historyState as Record<string, unknown>)[OPENED_HERE] === true
+  );
 }
 
 /**

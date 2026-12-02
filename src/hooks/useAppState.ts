@@ -12,6 +12,7 @@ import {
   getInitialState,
   updateURL,
   pushURL,
+  isPushedGradientEntry,
   getMinimalShareState,
   getShareableURL,
   parseURLState,
@@ -55,18 +56,18 @@ export function useAppState() {
   const urlUpdateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Track if this is still the first modal open from a direct link
   const isFirstDirectLinkOpen = useRef(hadGradientOnLoad);
-  // Track if we're handling a popstate event (to avoid pushing URL back)
-  const isPopstateHandling = useRef(false);
-  // Track previous gradient state to detect modal open/close
+  // The gradient the address bar was last synced to (null: gallery)
   const prevGradient = useRef(state.selectedGradient);
 
   // Handle browser back/forward navigation
   useEffect(() => {
     const handlePopstate = () => {
-      isPopstateHandling.current = true;
       const urlState = parseURLState(
         new URLSearchParams(window.location.search),
       );
+      /* The browser has already moved to this entry, so the sync below must
+         not read the change as an open or a close and touch history again. */
+      prevGradient.current = urlState.selectedGradient ?? null;
       setState((prev) => ({
         ...prev,
         selectedGradient: urlState.selectedGradient ?? null,
@@ -74,18 +75,26 @@ export function useAppState() {
           urlState.selectedAnimationId ?? prev.selectedAnimationId,
         view: urlState.selectedGradient ? "detail" : "gallery",
       }));
-      // Reset flag after URL debounce completes (must be longer than URL_DEBOUNCE_MS)
-      setTimeout(() => {
-        isPopstateHandling.current = false;
-      }, URL_DEBOUNCE_MS + 50);
     };
 
     window.addEventListener("popstate", handlePopstate);
     return () => window.removeEventListener("popstate", handlePopstate);
   }, []);
 
-  // Sync URL on state changes with debouncing
-  // Push to history when modal opens/closes, replace for other changes
+  /*
+    Sync the URL to the state, debounced. One open gradient is one history
+    entry, however much happens inside it:
+
+    - opening a gradient from the gallery pushes an entry;
+    - stepping with the arrows, changing type or angle, picking an animation
+      and every filter change replace the current entry;
+    - closing (Esc, X, click outside) goes back to the gallery entry the
+      gradient was opened from, so Back never reopens what was just closed
+      and nothing piles up. On a shared link there is no such entry, so the
+      link's own entry becomes the gallery instead.
+
+    Back and Forward themselves arrive through popstate above.
+  */
   useEffect(() => {
     if (urlUpdateTimer.current) {
       clearTimeout(urlUpdateTimer.current);
@@ -93,19 +102,17 @@ export function useAppState() {
 
     urlUpdateTimer.current = setTimeout(() => {
       const minimalState = getMinimalShareState(state);
+      const before = prevGradient.current;
+      const after = state.selectedGradient;
+      prevGradient.current = after;
 
-      // Check if modal state changed (opened or closed)
-      const modalStateChanged = prevGradient.current !== state.selectedGradient;
-      prevGradient.current = state.selectedGradient;
-
-      // If this is from popstate or initial load, don't push (just sync)
-      if (isPopstateHandling.current || isFirstDirectLinkOpen.current) {
-        updateURL(minimalState);
-      } else if (modalStateChanged) {
-        // Modal opened or closed - push to history for back navigation
+      if (!before && after) {
         pushURL(minimalState);
+      } else if (before && !after && isPushedGradientEntry()) {
+        /* popstate follows and re-syncs the gallery entry's URL to the
+           current state (an animation picked in the modal, say). */
+        window.history.back();
       } else {
-        // Other changes (filters, etc.) - just replace
         updateURL(minimalState);
       }
     }, URL_DEBOUNCE_MS);
