@@ -23,6 +23,7 @@ import {
 } from "@/lib/favorites";
 import { encodeGradient, parseGradientCSS } from "@/lib/gradient-url";
 import { trackEvent } from "@/lib/analytics";
+import type { SortOrder } from "@/lib/order";
 
 const DEFAULT_STATE: AppState = {
   view: "gallery",
@@ -33,6 +34,7 @@ const DEFAULT_STATE: AppState = {
   colors: [],
   tags: [],
   gradientType: "linear",
+  sort: "best",
   isAnimating: true,
   previewMode: "background",
   colorFormat: "hex",
@@ -227,6 +229,10 @@ export function useAppState() {
     );
   }, []);
 
+  const setSort = useCallback((sort: SortOrder) => {
+    setState((prev) => (prev.sort === sort ? prev : { ...prev, sort }));
+  }, []);
+
   const clearFilters = useCallback(() => {
     // Only clear actual filters, preserve display configs (gradientType, previewMode, colorFormat, etc.)
     setState((prev) => ({
@@ -333,6 +339,7 @@ export function useAppState() {
       setTags,
       toggleTag,
       setGradientType,
+      setSort,
       setPreviewMode,
       setColorFormat,
       setAnimationSpeed,

@@ -1,3 +1,5 @@
+import type { SortOrder } from "./lib/order";
+
 // Re-export gradient definition types from gradient-url
 export type {
   GradientDefinition,
@@ -85,6 +87,7 @@ export interface AppState {
   colors: WizardColor[]; // Color filters (multi-select)
   tags: string[]; // Tag filters (multi-select)
   gradientType: GradientTypeFilter; // Gradient type filter (defaults to 'linear')
+  sort: SortOrder; // Gallery order (defaults to 'best')
 
   // UI state
   isAnimating: boolean;
