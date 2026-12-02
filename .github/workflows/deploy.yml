@@ -59,6 +59,25 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
+  # Optional: tell IndexNow (Bing, Yandex and others) the pages changed. It
+  # runs only after a successful deploy and never fails the workflow; the
+  # script itself refuses to submit until the key file is live.
+  indexnow:
+    needs: deploy
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Submit URLs to IndexNow
+        run: bun run indexnow
+
   test:
     runs-on: ubuntu-24.04 # Playwright has no browser build for ubuntu-latest (26.04) yet
     steps:

@@ -6,6 +6,7 @@ import { HeartButton } from "./HeartButton";
 import { applyAnimationSpeed } from "./AnimationSpeedSlider";
 import { transformGradient } from "@/lib/gradient";
 import { getAnimationById } from "@/data/animations";
+import { usePrefersReducedMotion } from "@/hooks/useMediaQuery";
 import { getGradientAverageColor, getBestTextColor } from "@/lib/contrast";
 import type {
   GradientPreset,
@@ -54,8 +55,12 @@ export const GradientCard = memo(function GradientCard({
     ? getAnimationById(selectedAnimationId)
     : undefined;
 
+  /* The wall animates on its own, so it stays still for anyone who has asked
+     their system for less motion. */
+  const reducedMotion = usePrefersReducedMotion();
+
   const animationStyle = useMemo((): React.CSSProperties => {
-    if (!selectedAnimation || !selectedAnimation.property) {
+    if (reducedMotion || !selectedAnimation || !selectedAnimation.property) {
       return {};
     }
     const animMatch = selectedAnimation.property.match(
@@ -73,7 +78,7 @@ export const GradientCard = memo(function GradientCard({
     };
 
     return applyAnimationSpeed(baseStyle, animationSpeed);
-  }, [selectedAnimation, animationSpeed]);
+  }, [selectedAnimation, animationSpeed, reducedMotion]);
 
   const [copied, setCopied] = useState(false);
 

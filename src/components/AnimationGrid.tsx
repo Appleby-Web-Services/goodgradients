@@ -1,3 +1,4 @@
+import { usePrefersReducedMotion } from "@/hooks/useMediaQuery";
 import { applyAnimationSpeed } from "./AnimationSpeedSlider";
 import { cn } from "@/lib/utils";
 import { animations } from "@/data/animations";
@@ -27,6 +28,7 @@ export function AnimationGrid({
   previewGradient = PREVIEW_GRADIENT,
   className,
 }: AnimationGridProps) {
+  const reducedMotion = usePrefersReducedMotion();
   return (
     <div
       role="group"
@@ -38,9 +40,10 @@ export function AnimationGrid({
         const isSelected = isNone
           ? !selectedAnimationId
           : selectedAnimationId === anim.id;
-        const style = isNone
-          ? {}
-          : applyAnimationSpeed(parseAnimationStyle(anim), animationSpeed);
+        const style =
+          isNone || reducedMotion
+            ? {}
+            : applyAnimationSpeed(parseAnimationStyle(anim), animationSpeed);
 
         return (
           <button

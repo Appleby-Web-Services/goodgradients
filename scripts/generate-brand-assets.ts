@@ -3,6 +3,7 @@
 
     public/favicon.svg            the GG mark, as outlines
     public/favicon.png            48px
+    public/favicon.ico            16, 32 and 48px, for /favicon.ico requests
     public/apple-touch-icon.png   180px, square (iOS rounds it)
     public/icon-192.png           PWA, purpose "any"
     public/icon-512.png           PWA, purpose "any"
@@ -141,5 +142,36 @@ await png("icon-512.png", iconPage(any), 512, 512);
 await png("apple-touch-icon.png", iconPage(square), 180, 180);
 await png("icon-maskable-512.png", iconPage(maskable), 512, 512);
 await png("og-image.png", ogHTML(), 1200, 630);
+
+/* favicon.ico. Browsers, feed readers and search crawlers ask for this path
+   whatever the page links to, and it used to answer 404. An .ico is a small
+   directory followed by the images, and the images may be PNGs. */
+async function ico(name: string, sizes: number[]) {
+  const images: Buffer[] = [];
+  for (const size of sizes) {
+    await page.setViewportSize({ width: size, height: size });
+    await page.setContent(iconPage(any));
+    images.push(await page.screenshot({ omitBackground: true }));
+  }
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(1, 2); // type: icon
+  header.writeUInt16LE(images.length, 4);
+  let offset = 6 + 16 * images.length;
+  const entries = images.map((image, i) => {
+    const entry = Buffer.alloc(16);
+    const size = sizes[i] ?? 0;
+    entry.writeUInt8(size, 0); // width
+    entry.writeUInt8(size, 1); // height
+    entry.writeUInt16LE(1, 4); // colour planes
+    entry.writeUInt16LE(32, 6); // bits per pixel
+    entry.writeUInt32LE(image.length, 8);
+    entry.writeUInt32LE(offset, 12);
+    offset += image.length;
+    return entry;
+  });
+  writeFileSync(pub(name), Buffer.concat([header, ...entries, ...images]));
+  process.stdout.write(`wrote public/${name}\n`);
+}
+await ico("favicon.ico", [16, 32, 48]);
 
 await browser.close();

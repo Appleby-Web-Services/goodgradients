@@ -1,8 +1,10 @@
 {
+  "id": "/",
   "name": "Good Gradients",
   "short_name": "Gradients",
   "description": "A library of 381 CSS gradients. Animate one, then copy it as CSS, Tailwind, SwiftUI or Kotlin.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
@@ -32,6 +34,10 @@
       "purpose": "maskable"
     }
   ],
-  "categories": ["design", "developer tools", "utilities"],
-  "lang": "en-US"
+  "categories": [
+    "design",
+    "developer tools",
+    "utilities"
+  ],
+  "lang": "en"
 }

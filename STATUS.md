@@ -1,12 +1,12 @@
 # Good Gradients Status
 
-**As of 2026-12-01.** Live at https://goodgradients.com, deployed from `main`.
+**As of 2026-12-02.** Live at https://goodgradients.com, deployed from `main`.
 
-The pre-launch fixes described below are on the local branch
-`launch/finish-unfinished`, and the design and branding pass is on
-`launch/design`, which is cut from it. Both are committed but **not pushed,
-merged or deployed**; boxes marked _(branch)_ or _(design)_ become true in
-production only once those branches ship.
+The pre-launch fixes and the redesign shipped on 2026-12-02 (`main` at
+`a4e94da`); boxes marked _(branch)_ or _(design)_ went live with that deploy.
+The launch QA and search-readiness pass is on the branch `launch/seo-qa`, open
+as a pull request. Boxes marked _(seo-qa)_ are verified on a local production
+build and become true in production once that branch merges and deploys.
 
 Levels follow `~/dev/.claude/reference/definition-of-done.md`.
 
@@ -44,15 +44,26 @@ MVP released: the product works and is reachable.
 - [x] Privacy policy page
 - [x] Floating buttons no longer overlap each other or the footer _(branch)_
 - [x] Animation Studio removed (animation lives in the filter bar and the modal)
+- [x] SwiftUI and Kotlin exports follow the gradient's type, angle and stop positions, use only built-in initialisers, and ignore the CSS colour format _(seo-qa; they used to print one fixed linear gradient and broke on RGB/HSL)_
+- [x] Copied animation code runs at the speed set on the slider, one declaration per line _(seo-qa; it used to copy the preset's own duration, up to 6s, while the preview played at 3s)_
+- [x] `Esc` closes one layer at a time: a menu or the fullscreen preview first, then the modal _(seo-qa)_
+- [x] `Space` presses the focused button and scrolls the page; `Space`, `c` and `f` are shortcuts only while a gradient is open _(seo-qa)_
+- [x] Closing the modal returns keyboard focus to the swatch it was opened from _(seo-qa)_
+- [x] `c` copies the same `background: …;` declaration as the swatch's copy button, in the selected colour format _(seo-qa)_
+- [x] With "reduce motion" on, the swatch wall and animation thumbnails stay still; the open gradient's preview still plays the animation picked _(seo-qa)_
+- [x] Offline reload keeps IBM Plex Mono: the three latin font files are precached _(seo-qa; offline it fell back to a system monospace)_
+- [x] Unknown addresses get a real "Page not found" page (`404.html`, status 404) instead of the gallery under the wrong URL _(seo-qa)_
+- [x] Search field's clear button is drawn in ink, not browser blue; the fullscreen hint wraps on a 360px phone _(seo-qa)_
 
 ### Engineering
 
 - [x] React 19, Vite 6, Tailwind CSS 4, TypeScript strict
 - [x] `bun run build` passes
-- [x] Unit tests: 137 passing (Vitest) _(design; 128 on the fix branch, 109 on main)_
-- [x] E2E + accessibility tests: 61 passing (Playwright, Chromium) _(branch; 53 on main; 21 rewritten for the redesign)_
+- [x] Unit tests: 148 passing (Vitest) _(seo-qa; 137 before it)_
+- [x] E2E + accessibility tests: 66 passing (Playwright, Chromium) _(seo-qa; 61 before it)_
 - [x] `bun run verify` on the design branch (local preview, 2026-12-01): axe clean at 393px and 1440px, LCP 1.32 s, CLS 0.0001, 296 KB transferred
-- [x] A unit test fails if the gradient count in `index.html`, `public/manifest.json` or `README.md` drifts from the data _(design)_
+- [x] `bun run verify` on `launch/seo-qa` (local preview, 2026-12-02): axe clean at 393px and 1440px, LCP 1.36 s, CLS 0.0004, 163 KB transferred
+- [x] A unit test fails if the gradient count in `index.html`, `public/manifest.json`, `public/404.html` or `README.md` drifts from the data _(design; 404 page added on seo-qa)_
 - [x] ESLint: 0 errors _(branch; 8 on main)_
 - [x] Lint is part of `bun run verify` and of the CI job that gates deploy _(branch)_
 - [x] No Radix "Missing Description" warning from the dialog or filter sheet _(branch)_
@@ -66,8 +77,16 @@ MVP released: the product works and is reachable.
 - [x] CI/CD: GitHub Actions deploys to GitHub Pages on push to main, gated on tests
 - [x] Daily uptime workflow
 - [x] Lighthouse (deployed, mobile, 2026-09-13): performance 98, accessibility 100, best practices 100, SEO 100 (`docs/perf-results.md`)
+- [x] Lighthouse 13.6 (mobile, 2026-12-02, three runs each): production at `a4e94da` scored performance 96 / 96 / 96, accessibility 100, best practices 100, SEO 100; the `launch/seo-qa` build on a local preview scored 95 / 99 / 100, 100, 100, 100 _(seo-qa)_
 - [x] Title, meta description, Open Graph and Twitter tags, favicon
 - [x] `robots.txt` and `sitemap.xml`
+- [x] `sitemap.xml` is written by the build with that day's date as `lastmod`; `robots.txt` points to it and no longer sets a crawl delay _(seo-qa)_
+- [x] `og:image:alt`, `og:image:type`, `twitter:image:alt`; `theme-color` follows the light/dark toggle _(seo-qa)_
+- [x] One JSON-LD graph: `WebSite` (with the `?q=` search action), `WebApplication` and the author as a `Person`. No ratings, no made-up organisation _(seo-qa)_
+- [x] `/privacy/` has its own description and social tags, and carries no gallery structured data _(seo-qa)_
+- [x] `/favicon.ico` exists (16, 32, 48px, from `bun run brand`); it answered 404 _(seo-qa)_
+- [x] The h1 says what the page is; a `<noscript>` block describes the site for readers without JavaScript _(seo-qa)_
+- [x] Header link's accessible name contains its visible text (the one Lighthouse accessibility finding) _(seo-qa)_
 - [x] Structured data no longer contains a fabricated `aggregateRating` or an inflated animation count _(branch)_
 - [x] `/privacy/` is in the sitemap, has its own title, and is emitted as a static page so GitHub Pages answers 200 instead of 404 _(branch; the 200 is confirmed on `vite preview`, not yet on GitHub Pages)_
 - [x] GitHub links point at `Appleby-Web-Services/goodgradients` _(branch)_
@@ -81,9 +100,34 @@ confirmed from the repository; several need a login to a third-party console.
 
 ### Search engine indexing
 
+Checked on 2026-12-02: the live page has no `google-site-verification` or
+`msvalidate.01` tag, `public/` has no verification file, and
+`dig TXT goodgradients.com` returns nothing. Neither console has been set up.
+
 - [ ] Google Search Console verified and sitemap submitted
+  1. Open https://search.google.com/search-console and add a property. Choose
+     **URL prefix** and enter `https://goodgradients.com/`.
+  2. Pick the **HTML tag** method and copy the `content` value.
+  3. In `index.html`, find the comment "Search engine ownership checks", move
+     the `google-site-verification` line out of the comment and paste the
+     value. Commit, merge, wait for the deploy.
+  4. Back in Search Console press **Verify**, then open **Sitemaps** and
+     submit `sitemap.xml`.
+  5. Use **URL inspection** on `https://goodgradients.com/` and press
+     **Request indexing**.
+  (A **Domain** property works too and needs no deploy: add the TXT record
+  Google shows at the DNS host instead.)
 - [ ] Bing Webmaster Tools verified (also covers Yahoo, DuckDuckGo, Ecosia)
-- [ ] Resubmit the sitemap after this branch deploys (it gains `/privacy/` and new lastmod dates)
+  1. Open https://www.bing.com/webmasters and sign in. If Search Console is
+     already verified, choose **Import from Google Search Console** and stop
+     here.
+  2. Otherwise add `https://goodgradients.com/`, choose the **HTML meta tag**
+     method, and paste the value into the `msvalidate.01` line in the same
+     comment in `index.html`. Deploy, then press **Verify**.
+  3. Submit `https://goodgradients.com/sitemap.xml` under **Sitemaps**.
+- [x] IndexNow key file (`public/8abad17a463d20aed245d0c5154bb32d.txt`), `bun run indexnow`, and an optional CI job that runs it after each successful deploy _(seo-qa; `--dry-run` checked, nothing submitted yet)_
+- [ ] Run `bun run indexnow` once after `launch/seo-qa` deploys (the script refuses until the key file is live), and confirm the CI job reports "submitted 2 URLs"
+- [ ] Check the social card in a link-preview debugger after the deploy: crawlers cache the old image
 
 ### Analytics and tracking
 
@@ -91,7 +135,7 @@ confirmed from the repository; several need a login to a third-party console.
 - [x] Custom events: `gradient_copied`, `export_format_changed`, `favorite_toggled`, `animation_selected`, `share_link_copied`, `search_performed` _(branch; verified against a stubbed PostHog endpoint, not the real project)_
 - [x] `utm_*` parameters survive the URL rewrite and reach the pageview _(branch; same verification)_
 - [ ] Confirm the events and a UTM-tagged visit show up in the real PostHog project after deploy
-- [ ] Privacy policy reviewed against what is now sent (search terms are included in `search_performed`)
+- [x] Privacy policy lists search terms among what analytics receives _(seo-qa)_
 
 ### Landing page
 
@@ -119,18 +163,20 @@ Draft copy for these is in the appendix.
 
 ## Open decisions
 
-- [ ] **Ship the branch.** Review `launch/finish-unfinished`, merge to main, let CI deploy.
-- [ ] **Ship the design branch.** Review `launch/design` (it contains `launch/finish-unfinished`), merge, let CI deploy. Then check the social card with a link-preview debugger: crawlers cache the old image.
+- [x] ~~Ship the branch.~~ `launch/finish-unfinished` is merged and live.
+- [x] ~~Ship the design branch.~~ `launch/design` is merged and live.
+- [ ] **Ship `launch/seo-qa`.** Review the pull request, merge, let CI deploy, then run `bun run indexnow`.
 - [x] ~~"500+ gradients" claim.~~ Resolved on `launch/design`: de-duplicated to 381 and every claim restated as the plain number.
 - [ ] **Design calls left to taste** (all on `launch/design`): the 40 names in `BEST_FIRST` (`src/lib/order.ts`); the wordmark's gradient full stop; an all-monospace interface; hearts in ink instead of red; the footer and empty-state copy; the renamed presets (Kingfisher, Violet Core, Indigo Dusk and twelve that took a duplicate's name).
 - [ ] **Launch copy below still says "500+" and "designer-curated".** It is draft copy and was left alone; rewrite it against the real number before posting.
 - [ ] **`keywords` meta tag** was removed with the rest of the filler meta (`language`, `revisit-after`). Search engines ignore all three; put it back if you disagree.
 - [ ] **`src/lib/export.ts`.** Nothing imports it; the modal builds its own export strings. Its Tailwind output was fixed on the branch, but the file is dead. Delete it, or route the modal through it.
 - [ ] **Browser history.** Every gradient change in the modal (arrow keys, type, each angle step) pushes a history entry, so Back can take many presses to leave. Decide whether in-modal changes should replace instead of push.
-- [ ] **Global shortcuts outside the modal.** `Space`, `c` and `f` are intercepted even when no modal is open; `Space` in particular is swallowed page-wide. Not changed on the branch.
+- [x] ~~Global shortcuts outside the modal.~~ Resolved on `launch/seo-qa`: `Space`, `c` and `f` are bound only while a gradient is open, and `Space` never overrides a focused button.
 - [ ] **Search terms in analytics.** `search_performed` sends the query text (trimmed, lowercased, max 64 chars). Keep, or send only the length.
 - [ ] **Tracked build artefacts and the design export.** `bundle-stats.html`, `tsconfig*.tsbuildinfo` and `original/` are committed. Untrack or keep.
 - [ ] **Roadmap phases 2-3** in `TODO.md` (complex gradients library and beyond): schedule or shelve. `TODO.md` phase 1 still lists Animation Studio removal, which is done.
+- [ ] **Left to taste on `launch/seo-qa`:** the manifest's `short_name` ("Gradients"); CSS code in upper-case hex while the colour chips are lower-case; the Copy Code button sitting over long code as it scrolls; the modal's own preview still animating under "reduce motion" once an animation is picked; the privacy policy's "we" against the footer's "I"; whether the invalid `?c=` and `?tags=` values should be dropped from the URL rather than showing "No gradients found".
 - [ ] **Later (Done-Done-Done):** error tracking (Sentry), auto theme, gradient editor, AI gradient generator, collections, Figma plugin, VS Code extension.
 
 ---
@@ -143,6 +189,7 @@ Draft copy for these is in the appendix.
 | GitHub repo    | https://github.com/Appleby-Web-Services/goodgradients    |
 | Privacy policy | https://goodgradients.com/privacy/                       |
 | Sitemap        | https://goodgradients.com/sitemap.xml                    |
+| IndexNow key   | https://goodgradients.com/8abad17a463d20aed245d0c5154bb32d.txt (after `launch/seo-qa` deploys) |
 | OG image       | https://goodgradients.com/og-image.png                   |
 | Search Console | https://search.google.com/search-console                 |
 | Bing Webmaster | https://www.bing.com/webmasters                          |

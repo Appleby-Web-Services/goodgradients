@@ -24,7 +24,7 @@ describe("gradient presets", () => {
 
   /* The count is written out by hand in places a build step does not reach.
      This is what stops "500+" coming back when the data changes. */
-  it.each(["index.html", "public/manifest.json", "README.md"])(
+  it.each(["index.html", "public/manifest.json", "public/404.html", "README.md"])(
     "%s states the real number of gradients",
     (file) => {
       const text = readFileSync(file, "utf8");

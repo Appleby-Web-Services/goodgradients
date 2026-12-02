@@ -465,6 +465,103 @@ test.describe("GoodGradients - Keyboard Shortcuts", () => {
     // Modal should be closed
     await expect(page.getByRole("dialog")).not.toBeVisible();
   });
+
+  /* Escape used to be handled twice, by Radix and by a page-wide listener,
+     so one press closed a menu or the fullscreen preview and the modal
+     behind it. */
+  test("Escape closes one layer at a time", async ({ page }) => {
+    await page.goto("/");
+    await page.locator('[data-testid="gradient-card"]').first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole("button", { name: "Share gradient" }).click();
+    await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Copy link" })).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+
+    await dialog
+      .getByRole("button", { name: "View background in fullscreen" })
+      .click();
+    await expect(page.getByTestId("fullscreen-overlay")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("fullscreen-overlay")).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+  });
+
+  /* Space is the animation shortcut, but a focused button has first claim on
+     it, and with no modal open it has to scroll the page. */
+  test("Space presses the focused button and scrolls the page", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.waitForSelector('[data-testid="gradient-card"]');
+    await page.keyboard.press("Space");
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+    await page.locator('[data-testid="gradient-card"]').first().click();
+    const dialog = page.getByRole("dialog");
+    const title = dialog.getByRole("heading", { level: 2 });
+    const first = await title.innerText();
+    await dialog.getByRole("button", { name: "Next gradient" }).focus();
+    await page.keyboard.press("Space");
+    await expect(title).not.toHaveText(first);
+  });
+
+  test("closing the modal returns keyboard focus to its swatch", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const card = page.locator('[data-testid="gradient-card"]').first();
+    await card.waitFor();
+    // Reach the swatch by keyboard: the wordmark link is the first tab stop.
+    await page.keyboard.press("Tab");
+    while (!(await card.evaluate((el) => el === document.activeElement))) {
+      await page.keyboard.press("Tab");
+    }
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).not.toBeVisible();
+    await expect(card).toBeFocused();
+  });
+});
+
+test.describe("GoodGradients - Export code", () => {
+  test("SwiftUI and Kotlin follow the type, and never the colour format", async ({
+    page,
+  }) => {
+    await page.goto("/?g=667eea-764ba2&type=radial&cf=rgb");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    const code = dialog.locator("pre");
+
+    await dialog.getByRole("button", { name: "SwiftUI", exact: true }).click();
+    await expect(code).toContainText("RadialGradient(");
+    await expect(code).not.toContainText("rgb(");
+
+    await dialog.getByRole("button", { name: "Kotlin", exact: true }).click();
+    await expect(code).toContainText("Brush.radialGradient(");
+    await expect(code).toContainText("Color(0xFF667EEA)");
+    await expect(code).not.toContainText("RGB(");
+  });
+
+  test("copied animation code runs at the speed the preview does", async ({
+    page,
+  }) => {
+    // Breathe's preset duration is 6s; the preview plays at the 3s default.
+    await page.goto("/?g=667eea-764ba2&a=breathe-move");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    const code = dialog.locator("pre");
+    await expect(code).toContainText("animation: gradient-breathe-move 3s");
+    await dialog.getByRole("button", { name: "Tailwind", exact: true }).click();
+    await expect(code).toContainText("animate-[gradient-breathe-move_3s_");
+  });
 });
 
 // Filter Bar Tests

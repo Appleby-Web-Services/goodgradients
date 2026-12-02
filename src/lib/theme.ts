@@ -37,4 +37,9 @@ export function applyTheme(theme: Theme): void {
   } else {
     document.documentElement.classList.remove("light");
   }
+  /* The browser chrome (mobile address bar, installed app title bar) takes
+     the page colour. index.html sets the same before first paint. */
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", theme === "light" ? "#ffffff" : "#000000");
 }

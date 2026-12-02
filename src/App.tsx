@@ -20,12 +20,15 @@ import { useAppState } from "./hooks/useAppState";
 import { useKeyboard } from "./hooks/useKeyboard";
 import { trackEvent } from "./lib/analytics";
 import { rememberGradient } from "./lib/last-gradient";
+import { rememberOpener, restoreOpenerFocus } from "./lib/return-focus";
 import { decodeGradient, gradientToCSS } from "./lib/gradient-url";
+import { convertGradientColors } from "./lib/color-format";
 import {
   filterGradients,
   getAdjacentPreset,
   getGradientName,
 } from "./lib/gallery";
+import { gradients } from "./data/gradients";
 import type { GradientPreset } from "./types";
 
 /*
@@ -59,6 +62,7 @@ function Gallery() {
 
   const selectPreset = useCallback(
     (gradient: GradientPreset) => {
+      rememberOpener();
       setActivePresetId(gradient.id);
       actions.selectPreset(gradient);
     },
@@ -100,32 +104,35 @@ function Gallery() {
        and the arrows have to keep scrolling the page otherwise. */
     onNext: isModalOpen ? () => stepGradient(1) : undefined,
     onPrevious: isModalOpen ? () => stepGradient(-1) : undefined,
-    onEscape: () => {
-      if (state.selectedGradient) {
-        actions.selectGradient(null);
-      }
-    },
-    onCopy: async () => {
-      if (state.selectedGradient) {
-        const gradientDef = decodeGradient(state.selectedGradient);
-        if (gradientDef) {
-          await navigator.clipboard.writeText(gradientToCSS(gradientDef));
+    /* Escape is Radix's: the dialog closes itself, and a popover or the
+       fullscreen preview inside it closes first. */
+    onCopy: isModalOpen
+      ? async () => {
+          const gradientDef = state.selectedGradient
+            ? decodeGradient(state.selectedGradient)
+            : null;
+          if (!gradientDef) return;
+          /* The same declaration the swatch's copy button gives. */
+          await navigator.clipboard.writeText(
+            `background: ${convertGradientColors(gradientToCSS(gradientDef), state.colorFormat)};`,
+          );
           trackEvent("gradient_copied", { format: "css", source: "keyboard" });
           toast.success("Copied to clipboard");
         }
-      }
-    },
-    onFavorite: () => {
-      if (state.selectedGradient) {
-        actions.toggleFavorite(state.selectedGradient);
-      }
-    },
-    onToggleAnimation: () => {
-      if (state.selectedGradient) {
-        actions.toggleAnimating();
-      }
-    },
+      : undefined,
+    onFavorite: isModalOpen
+      ? () => {
+          if (state.selectedGradient) {
+            actions.toggleFavorite(state.selectedGradient);
+          }
+        }
+      : undefined,
+    onToggleAnimation: isModalOpen ? actions.toggleAnimating : undefined,
   });
+
+  useEffect(() => {
+    if (!isModalOpen) restoreOpenerFocus();
+  }, [isModalOpen]);
 
   // Handle gradient selection from gallery
   const handleSelectGradient = selectPreset;
@@ -191,7 +198,9 @@ function Gallery() {
         The document's only h1. The wordmark cannot be it: the header renders
         at two breakpoints, so marking it up as a heading produces two.
       */}
-      <h1 className="sr-only">GoodGradients</h1>
+      <h1 className="sr-only">
+        GoodGradients: {gradients.length} CSS gradients to animate and copy
+      </h1>
 
       <main className="px-1 pb-1 sm:px-1.5">
         <ErrorBoundary>
