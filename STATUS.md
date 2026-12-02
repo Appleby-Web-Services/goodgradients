@@ -77,6 +77,7 @@ MVP released: the product works and is reachable.
 - [x] CI/CD: GitHub Actions deploys to GitHub Pages on push to main, gated on tests
 - [x] Daily uptime workflow
 - [x] Lighthouse (deployed, mobile, 2026-09-13): performance 98, accessibility 100, best practices 100, SEO 100 (`docs/perf-results.md`)
+- [x] Lighthouse 13.6 (mobile, 2026-12-02, three runs each): production at `a4e94da` scored performance 96 / 96 / 96, accessibility 100, best practices 100, SEO 100; the `launch/seo-qa` build on a local preview scored 95 / 99 / 100, 100, 100, 100 _(seo-qa)_
 - [x] Title, meta description, Open Graph and Twitter tags, favicon
 - [x] `robots.txt` and `sitemap.xml`
 - [x] `sitemap.xml` is written by the build with that day's date as `lastmod`; `robots.txt` points to it and no longer sets a crawl delay _(seo-qa)_
