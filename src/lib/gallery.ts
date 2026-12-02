@@ -100,6 +100,7 @@ export function filterGradients({
     result = result.filter(
       (g) =>
         g.name.toLowerCase().includes(searchLower) ||
+        (g.aka?.some((n) => n.toLowerCase().includes(searchLower)) ?? false) ||
         g.description.toLowerCase().includes(searchLower) ||
         g.tags.some((t) => t.toLowerCase().includes(searchLower)) ||
         g.colors.some((c) => c.toLowerCase().includes(searchLower)),

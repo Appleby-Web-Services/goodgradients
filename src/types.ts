@@ -14,6 +14,8 @@ export interface GradientPreset {
   gradient: string; // CSS gradient value
   colors: string[]; // Hex colors
   tags: string[];
+  /** Names this gradient was also listed under before duplicates were merged. */
+  aka?: string[];
 }
 
 // Legacy alias for backwards compatibility
