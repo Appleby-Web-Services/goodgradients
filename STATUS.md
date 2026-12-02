@@ -3,9 +3,10 @@
 **As of 2026-12-01.** Live at https://goodgradients.com, deployed from `main`.
 
 The pre-launch fixes described below are on the local branch
-`launch/finish-unfinished`. They are committed but **not pushed, merged or
-deployed**; boxes marked _(branch)_ become true in production only once that
-branch ships.
+`launch/finish-unfinished`, and the design and branding pass is on
+`launch/design`, which is cut from it. Both are committed but **not pushed,
+merged or deployed**; boxes marked _(branch)_ or _(design)_ become true in
+production only once those branches ship.
 
 Levels follow `~/dev/.claude/reference/definition-of-done.md`.
 
@@ -17,7 +18,8 @@ MVP released: the product works and is reachable.
 
 ### Product
 
-- [x] 560 gradient presets in `src/data/gradients.ts` (381 distinct color sets; see Open decisions)
+- [x] 381 gradient presets in `src/data/gradients.ts`, one per distinct gradient, every name unique _(design; main has 560 entries with 179 duplicates)_
+- [x] Gallery opens on a hand-picked set of 40, then walks the hue wheel; A-Z is a sort option (`?s=az`) _(design)_
 - [x] 8 animation presets (shift, wave, flow, shimmer, sway, drift, pulse, breathe) plus "No animation"
 - [x] Linear, radial and conic types with angle control
 - [x] Export tabs: CSS, Tailwind, SwiftUI, Kotlin, AI description; CSV download of the current list
@@ -32,6 +34,12 @@ MVP released: the product works and is reachable.
 - [x] Modal keeps the gradient's name when type or angle changes _(branch)_
 - [x] WCAG contrast ratios and recommended text colors
 - [x] Light / dark theme toggle
+- [x] Swatch-wall gallery, two columns on phones; name and stops on a label strip (hover or focus with a mouse, always on for touch) _(design)_
+- [x] Hue dots replace the color dropdown; preview mode, gradient type and color format share one Display menu _(design)_
+- [x] Modal: gradient on top, code and Copy under it, Animate visible, settings and contrast in a side column, previous / next buttons _(design)_
+- [x] Fullscreen preview shows the gradient's name and CSS _(design)_
+- [x] Empty search shows the nearest names and a Surprise me button _(design)_
+- [x] Splash screen removed _(design)_
 - [x] PWA with offline support
 - [x] Privacy policy page
 - [x] Floating buttons no longer overlap each other or the footer _(branch)_
@@ -41,12 +49,15 @@ MVP released: the product works and is reachable.
 
 - [x] React 19, Vite 6, Tailwind CSS 4, TypeScript strict
 - [x] `bun run build` passes
-- [x] Unit tests: 128 passing (Vitest) _(branch; 109 on main)_
-- [x] E2E + accessibility tests: 61 passing (Playwright, Chromium) _(branch; 53 on main)_
+- [x] Unit tests: 137 passing (Vitest) _(design; 128 on the fix branch, 109 on main)_
+- [x] E2E + accessibility tests: 61 passing (Playwright, Chromium) _(branch; 53 on main; 21 rewritten for the redesign)_
+- [x] `bun run verify` on the design branch (local preview, 2026-12-01): axe clean at 393px and 1440px, LCP 1.32 s, CLS 0.0001, 296 KB transferred
+- [x] A unit test fails if the gradient count in `index.html`, `public/manifest.json` or `README.md` drifts from the data _(design)_
 - [x] ESLint: 0 errors _(branch; 8 on main)_
 - [x] Lint is part of `bun run verify` and of the CI job that gates deploy _(branch)_
 - [x] No Radix "Missing Description" warning from the dialog or filter sheet _(branch)_
-- [x] Dead code removed: GitHubStars, ui/select, ui/tabs, three unused Radix packages _(branch)_
+- [x] Dead code removed: GitHubStars, ui/select, ui/tabs, three unused Radix packages _(branch)_; ui/badge, ui/tooltip, `@radix-ui/react-tooltip`, SplashScreen, AnimatedLogo _(design)_
+- [x] Fonts: IBM Plex Mono (2 weights, 30 KB) replaces Inter (48 KB); Molle kept for the wordmark _(design)_
 - [x] Scripts use bun throughout (deploy script, Playwright webServer) _(branch)_
 
 ### Infrastructure and basic SEO
@@ -85,7 +96,8 @@ confirmed from the repository; several need a login to a third-party console.
 ### Landing page
 
 - [x] Mobile-responsive
-- [x] og-image.png (1200x630), favicon, PWA icons
+- [x] og-image.png (1200x630), favicon, PWA icons, all generated from one GG mark and the real data by `bun run brand` _(design)_
+- [x] One web manifest (`public/manifest.json`) with separate `any` and `maskable` icons; the plugin-generated duplicate is off _(design)_
 - [ ] Screenshots / GIF / demo video for launch posts
 
 ### Support and legal
@@ -108,13 +120,16 @@ Draft copy for these is in the appendix.
 ## Open decisions
 
 - [ ] **Ship the branch.** Review `launch/finish-unfinished`, merge to main, let CI deploy.
-- [ ] **"500+ gradients" claim.** There are 560 presets but only 381 distinct color sets: 179 presets repeat another preset's colors under a different name. De-duplicating would drop the count below 500 and the headline claim (title, meta, footer, launch copy) with it. Decide: de-duplicate and restate the number, replace duplicates with new gradients, or leave as is.
+- [ ] **Ship the design branch.** Review `launch/design` (it contains `launch/finish-unfinished`), merge, let CI deploy. Then check the social card with a link-preview debugger: crawlers cache the old image.
+- [x] ~~"500+ gradients" claim.~~ Resolved on `launch/design`: de-duplicated to 381 and every claim restated as the plain number.
+- [ ] **Design calls left to taste** (all on `launch/design`): the 40 names in `BEST_FIRST` (`src/lib/order.ts`); the wordmark's gradient full stop; an all-monospace interface; hearts in ink instead of red; the footer and empty-state copy; the renamed presets (Kingfisher, Violet Core, Indigo Dusk and twelve that took a duplicate's name).
+- [ ] **Launch copy below still says "500+" and "designer-curated".** It is draft copy and was left alone; rewrite it against the real number before posting.
+- [ ] **`keywords` meta tag** was removed with the rest of the filler meta (`language`, `revisit-after`). Search engines ignore all three; put it back if you disagree.
 - [ ] **`src/lib/export.ts`.** Nothing imports it; the modal builds its own export strings. Its Tailwind output was fixed on the branch, but the file is dead. Delete it, or route the modal through it.
 - [ ] **Browser history.** Every gradient change in the modal (arrow keys, type, each angle step) pushes a history entry, so Back can take many presses to leave. Decide whether in-modal changes should replace instead of push.
 - [ ] **Global shortcuts outside the modal.** `Space`, `c` and `f` are intercepted even when no modal is open; `Space` in particular is swallowed page-wide. Not changed on the branch.
 - [ ] **Search terms in analytics.** `search_performed` sends the query text (trimmed, lowercased, max 64 chars). Keep, or send only the length.
 - [ ] **Tracked build artefacts and the design export.** `bundle-stats.html`, `tsconfig*.tsbuildinfo` and `original/` are committed. Untrack or keep.
-- [ ] **Branding.** OG image, logo and any design work ahead of launch.
 - [ ] **Roadmap phases 2-3** in `TODO.md` (complex gradients library and beyond): schedule or shelve. `TODO.md` phase 1 still lists Animation Studio removal, which is done.
 - [ ] **Later (Done-Done-Done):** error tracking (Sentry), auto theme, gradient editor, AI gradient generator, collections, Figma plugin, VS Code extension.
 
@@ -265,3 +280,4 @@ https://goodgradients.com
 ```
 
 Corrected on 2026-12-01: the animation count (was "10+") and the repository URL.
+Not yet corrected: the gradient count. These drafts predate the de-duplication; the real number is 381.

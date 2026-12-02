@@ -1,8 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-/* Molle is branding-only (splash + logo), so just the latin italic cut.
-   Inter is declared by hand in index.css against a stable path in public/ so
-   index.html can preload it — Vite content-hashes anything imported here,
+/* Molle is the wordmark only, so just the latin italic cut. Plex Mono is
+   declared by hand in index.css against a stable path in public/ so
+   index.html can preload it: Vite content-hashes anything imported here,
    which a preload in the HTML cannot name. */
 import '@fontsource/molle/latin-400-italic.css';
 import { ToastProvider } from './components/Toast';

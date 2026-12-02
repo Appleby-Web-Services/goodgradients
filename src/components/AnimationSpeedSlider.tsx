@@ -22,12 +22,12 @@ export function AnimationSpeedSlider({
   return (
     <div className={cn("flex items-center gap-3", className)}>
       {!compact && (
-        <span className="text-xs text-neutral-400 whitespace-nowrap">
+        <span className="text-xs text-muted-foreground whitespace-nowrap">
           Speed
         </span>
       )}
       <div className="flex items-center gap-2 flex-1">
-        <span className="text-[10px] text-neutral-500">Fast</span>
+        <span className="text-[11px] text-muted-foreground">fast</span>
         <input
           type="range"
           min={MIN_SPEED}
@@ -36,11 +36,11 @@ export function AnimationSpeedSlider({
           value={speed}
           onChange={(e) => onChange(Number(e.target.value))}
           aria-label="Animation speed"
-          className="flex-1 h-1.5 bg-neutral-700 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white"
+          className="slider flex-1"
         />
-        <span className="text-[10px] text-neutral-500">Slow</span>
+        <span className="text-[11px] text-muted-foreground">slow</span>
       </div>
-      <span className="text-xs font-mono text-white w-10 text-right">
+      <span className="text-xs font-mono text-foreground w-10 text-right">
         {speedInSeconds}s
       </span>
     </div>

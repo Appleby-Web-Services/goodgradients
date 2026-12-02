@@ -4,7 +4,7 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![GitHub Stars](https://img.shields.io/github/stars/Appleby-Web-Services/goodgradients?style=social)](https://github.com/Appleby-Web-Services/goodgradients)
 
-A curated collection of 500+ beautiful CSS gradients with animations, ready to use in your projects. Export to CSS, Tailwind, SwiftUI, Kotlin, or get AI-friendly descriptions.
+A library of 381 CSS gradients, each listed once. Animate one, then copy it as CSS, Tailwind, SwiftUI or Kotlin, or as a plain description for an AI agent.
 
 **[Live Demo](https://goodgradients.com)** · **[Report Bug](https://github.com/Appleby-Web-Services/goodgradients/issues/new?template=bug_report.md)** · **[Request Feature](https://github.com/Appleby-Web-Services/goodgradients/issues/new?template=feature_request.md)** · **[Submit Gradient](https://github.com/Appleby-Web-Services/goodgradients/issues/new?template=gradient_submission.md)**
 
@@ -12,7 +12,7 @@ A curated collection of 500+ beautiful CSS gradients with animations, ready to u
 
 ## Features
 
-- **500+ Curated Gradients** - Hand-picked color combinations that look great together
+- **381 gradients** - One entry per distinct gradient, a hand-picked set first and the rest in hue order (A-Z is a sort option)
 - **Live Animations** - 8 animation presets (shift, wave, flow, shimmer, sway, drift, pulse, breathe)
 - **Multiple Export Formats**
   - CSS (vanilla)
@@ -25,7 +25,7 @@ A curated collection of 500+ beautiful CSS gradients with animations, ready to u
 - **Accessibility Info** - WCAG contrast ratios and recommended text colors
 - **Favorites** - Save your favorite gradients (stored locally)
 - **URL Sharing** - Share any gradient configuration via URL
-- **Fullscreen Preview** - See how gradients look as backgrounds with sample content
+- **Fullscreen Preview** - The gradient edge to edge, with its name and its CSS
 - **Keyboard Shortcuts** - `/` to search, arrow keys to step through gradients, `c` to copy, `f` to favorite
 - **PWA Support** - Install as a desktop/mobile app
 

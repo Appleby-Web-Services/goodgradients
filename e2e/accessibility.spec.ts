@@ -78,8 +78,10 @@ test.describe('Accessibility - WCAG 2.1 AA Compliance', () => {
       return;
     }
 
-    // Open colors filter dropdown
-    await page.locator('button[aria-label="Filter by colors"]').first().click();
+    /* Colours are hue dots now, with nothing to open. Tags is the dropdown
+       left in the filter half of the bar; scan with it open. */
+    await page.locator('button[aria-label="Filter by tags"]').click();
+    await expect(page.getByRole('button', { name: 'Bold' })).toBeVisible();
     await page.waitForTimeout(300);
 
     const accessibilityScanResults = await new AxeBuilder({ page })
@@ -103,8 +105,10 @@ test.describe('Accessibility - WCAG 2.1 AA Compliance', () => {
     await page.locator('[data-testid="gradient-card"]').first().click();
     await expect(page.getByRole('dialog')).toBeVisible();
 
-    // Expand gradient settings
-    await page.getByRole('dialog').getByText('Gradient Settings').click();
+    // Gradient settings are always on show in the modal's side column
+    await expect(
+      page.getByRole('dialog').getByRole('group', { name: 'Gradient settings' }),
+    ).toBeVisible();
     await page.waitForTimeout(300);
 
     const accessibilityScanResults = await new AxeBuilder({ page })
@@ -128,8 +132,13 @@ test.describe('Accessibility - WCAG 2.1 AA Compliance', () => {
     await page.locator('[data-testid="gradient-card"]').first().click();
     await expect(page.getByRole('dialog')).toBeVisible();
 
-    // The disclosure is labelled "Animate" now, not "Animate Gradient".
-    await page.getByRole('dialog').getByRole('button', { name: /Animate/ }).click();
+    /* Animate is no longer behind a disclosure: the presets are visible as
+       soon as the modal opens. Select one so the scan covers the speed
+       slider as well. */
+    const animations = page.getByRole('dialog').getByRole('group', { name: 'Select animation' });
+    await expect(animations).toBeVisible();
+    await animations.getByRole('button', { name: 'Shift' }).click();
+    await expect(page.getByRole('dialog').getByLabel('Animation speed')).toBeVisible();
     await page.waitForTimeout(300);
 
     const accessibilityScanResults = await new AxeBuilder({ page })
@@ -180,7 +189,7 @@ test.describe('Accessibility - WCAG 2.1 AA Compliance', () => {
 
     // Open fullscreen
     await page.getByRole('button', { name: 'View background in fullscreen' }).click();
-    await expect(page.getByText('Your Headline Here')).toBeVisible();
+    await expect(page.getByTestId('fullscreen-name')).toBeVisible();
 
     const accessibilityScanResults = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -207,7 +216,7 @@ test.describe('Accessibility - Keyboard Navigation', () => {
 
   test('search input should be focusable with / key', async ({ page }) => {
     await page.keyboard.press('/');
-    const searchInput = page.getByPlaceholder('Search...');
+    const searchInput = page.getByRole('searchbox', { name: 'Search gradients' });
     await expect(searchInput).toBeFocused();
   });
 
@@ -287,10 +296,9 @@ test.describe('Accessibility - ARIA Labels', () => {
 
     /*
       The play/pause toggle became a picker of named animations, so the
-      labelled control to assert on is the picker itself. It lives behind the
-      "Animate" disclosure, which has to be opened before it has a size.
+      labelled control to assert on is the picker itself. It is visible as
+      soon as the modal opens.
     */
-    await page.getByRole('dialog').getByRole('button', { name: /Animate/ }).click();
     await expect(
       page.getByRole('dialog').getByRole('group', { name: 'Select animation' }),
     ).toBeVisible();
@@ -309,21 +317,28 @@ test.describe('Accessibility - Color Contrast', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
 
     // Should show accessibility label
-    await expect(page.getByRole('dialog').getByText('Accessibility:')).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('Text colors & accessibility')).toBeVisible();
 
     // Should show AA/AAA compliance badges
-    const accessibilityInfo = page.getByRole('dialog').locator('text=/AA|AAA|Fail/');
+    const accessibilityInfo = page.getByRole('dialog').locator('text=/AA|AAA|fails/');
     await expect(accessibilityInfo.first()).toBeVisible();
   });
 
-  test('fullscreen preview shows recommended text colors with contrast info', async ({ page }) => {
-    // Open modal and fullscreen
+  test('fullscreen preview sets the name in the recommended text color', async ({ page }) => {
+    /* The fullscreen preview no longer lists recommended text colours (that
+       list is in the modal). It shows the gradient's name set in the
+       selected recommendation, and its CSS on a solid strip. */
     await page.locator('[data-testid="gradient-card"]').first().click();
     await expect(page.getByRole('dialog')).toBeVisible();
+    const active = page.getByRole('dialog').locator('li button[aria-pressed="true"]');
+    const hex = (await active.innerText()).match(/#[0-9a-f]{6}/i)?.[0] ?? '';
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
     await page.getByRole('button', { name: 'View background in fullscreen' }).click();
 
-    // Should show recommended text colors
-    await expect(page.getByText('Recommended text:')).toBeVisible();
+    const name = page.getByTestId('fullscreen-name');
+    await expect(name).toBeVisible();
+    await expect(name).toHaveCSS('color', `rgb(${r}, ${g}, ${b})`);
+    await expect(page.getByTestId('fullscreen-css')).toContainText('background:');
   });
 });
 
@@ -349,7 +364,8 @@ test.describe('Accessibility - Screen Reader Support', () => {
 
     // Open modal and check dialog has title
     await page.locator('[data-testid="gradient-card"]').first().click();
-    const dialogTitle = page.getByRole('dialog').getByRole('heading');
+    // The dialog's own title; the modal also has an h3 for the Animate section
+    const dialogTitle = page.getByRole('dialog').getByRole('heading', { level: 2 });
     await expect(dialogTitle).toBeVisible();
   });
 

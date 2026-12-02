@@ -65,36 +65,18 @@ export default defineConfig({
          As a separate file it was a render-blocking request for ~300 ms to do
          nothing but call navigator.serviceWorker.register. */
       injectRegister: 'inline',
-      includeAssets: ['icon-192.svg', 'icon-512.svg', 'apple-touch-icon.png'],
-      manifest: {
-        name: 'Good Gradients',
-        short_name: 'Gradients',
-        description: 'CSS gradients for developers. Browse, customize, and export beautiful gradients.',
-        theme_color: '#0a0a0a',
-        background_color: '#0a0a0a',
-        display: 'standalone',
-        start_url: '/',
-        icons: [
-          {
-            src: 'icon-192.svg',
-            sizes: '192x192',
-            type: 'image/svg+xml',
-            purpose: 'any maskable',
-          },
-          {
-            src: 'icon-512.svg',
-            sizes: '512x512',
-            type: 'image/svg+xml',
-            purpose: 'any maskable',
-          },
-        ],
-      },
+      /* The manifest is public/manifest.json, linked from index.html. The
+         plugin used to generate a second one with different names, colours
+         and icons, and inject a second <link rel="manifest">. One file. */
+      manifest: false,
       workbox: {
         /* Fonts are deliberately excluded from the precache. Each is declared
            with a unicode-range, so the browser downloads only the subset it
            needs; the glob pulled every one of them regardless. They are picked
            up by the runtime cache below on first real use instead. */
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        /* The social card is for crawlers; no visitor's browser needs it. */
+        globIgnores: ['**/og-image.png'],
         runtimeCaching: [
           {
             /* Self-hosted fonts, cached on first use. The google-fonts rule

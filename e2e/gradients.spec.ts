@@ -30,24 +30,26 @@ test.describe("GoodGradients - Gallery", () => {
       return;
     }
 
-    // Open the colors filter
-    await page.locator('button[aria-label="Filter by colors"]').first().click();
+    /* The colour filter is a row of always-visible hue dots now, not a
+       dropdown, so there is nothing to open first. */
+    const purple = page.getByRole("button", { name: "Purple", exact: true });
+    await purple.click();
+    await expect(purple).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(/[?&]colors=purple(&|$)/);
 
-    // Select Purple
-    await page.locator("button").filter({ hasText: "Purple" }).first().click();
-
-    // Wait for state to update
-    await page.waitForTimeout(500);
-
-    // Cards should be filtered (fewer than total 500+)
     const cards = page.locator('[data-testid="gradient-card"]');
-    const count = await cards.count();
-    expect(count).toBeGreaterThan(0);
-    expect(count).toBeLessThan(300); // Should be filtered from 500+ total
+    await expect(cards.first()).toBeVisible();
+    /* The wall is filtered: it no longer opens on the first of the
+       hand-picked set, which has no purple in it. */
+    await expect(cards.first().locator("h2")).not.toHaveText(
+      "Sunset Boulevard",
+    );
   });
 
   test("should search gradients", async ({ page }) => {
-    const searchInput = page.getByPlaceholder("Search...");
+    const searchInput = page.getByRole("searchbox", {
+      name: "Search gradients",
+    });
     const cards = page.locator('[data-testid="gradient-card"]');
 
     // Search for a unique term that matches a few gradients
@@ -65,7 +67,9 @@ test.describe("GoodGradients - Gallery", () => {
   test("should focus search with / key", async ({ page }) => {
     await page.keyboard.press("/");
 
-    const searchInput = page.getByPlaceholder("Search...");
+    const searchInput = page.getByRole("searchbox", {
+      name: "Search gradients",
+    });
     await expect(searchInput).toBeFocused();
   });
 });
@@ -107,45 +111,33 @@ test.describe("GoodGradients - Gradient Detail", () => {
     await page.locator('[data-testid="gradient-card"]').first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
 
-    // Should show text color recommendations
-    await expect(
-      page.getByRole("dialog").getByText("Text colors & accessibility:"),
-    ).toBeVisible();
+    const dialog = page.getByRole("dialog");
 
-    // Should show use case preview labels
+    // Should show text color recommendations
+    await expect(dialog.getByText("Text colors & accessibility")).toBeVisible();
+
+    /* The four use cases are one "Use it as" choice beside a single large
+       preview, instead of four small preview tiles. */
+    const useAs = dialog.getByRole("group", { name: "Use it as" });
+    for (const name of ["Background", "Button", "Badge", "Text"]) {
+      await expect(useAs.getByRole("button", { name })).toBeVisible();
+    }
     await expect(
-      page
-        .getByRole("dialog")
-        .locator("span")
-        .filter({ hasText: "Background" }),
-    ).toBeVisible();
-    // Button text is inside a button element, not span
+      useAs.getByRole("button", { name: "Background" }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    /* Choosing one changes the preview: as a button, the sample is a button
+       wearing the gradient's own name. */
+    const name = await dialog.getByRole("heading", { level: 2 }).innerText();
+    await useAs.getByRole("button", { name: "Button" }).click();
     await expect(
-      page
-        .getByRole("dialog")
-        .locator("button")
-        .filter({ hasText: /^Button$/ }),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole("dialog")
-        .locator("span")
-        .filter({ hasText: /^Text$/ }),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole("dialog")
-        .locator("span")
-        .filter({ hasText: /^Badge$/ }),
+      dialog.getByTestId("detail-preview").getByText(name),
     ).toBeVisible();
   });
 
-  test("should show collapsible gradient settings", async ({ page }) => {
+  test("should show gradient settings without opening anything", async ({ page }) => {
     await page.locator('[data-testid="gradient-card"]').first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
-
-    // Click to expand gradient settings
-    await page.getByRole("dialog").getByText("Gradient Settings").click();
 
     // Should show gradient type buttons
     await expect(
@@ -163,9 +155,6 @@ test.describe("GoodGradients - Gradient Detail", () => {
     await page.locator('[data-testid="gradient-card"]').first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
 
-    // Expand settings
-    await page.getByRole("dialog").getByText("Gradient Settings").click();
-
     // Click radial button
     await page
       .getByRole("dialog")
@@ -176,7 +165,7 @@ test.describe("GoodGradients - Gradient Detail", () => {
     const radialButton = page
       .getByRole("dialog")
       .getByRole("button", { name: /Radial/i });
-    await expect(radialButton).toHaveClass(/bg-white|bg-primary/);
+    await expect(radialButton).toHaveAttribute("aria-pressed", "true");
   });
 
   test("should show code export tabs", async ({ page }) => {
@@ -214,7 +203,7 @@ test.describe("GoodGradients - Gradient Detail", () => {
 
     // Should show accessibility label
     await expect(
-      page.getByRole("dialog").getByText("Text colors & accessibility:"),
+      page.getByRole("dialog").getByText("Text colors & accessibility"),
     ).toBeVisible();
   });
 
@@ -233,9 +222,17 @@ test.describe("GoodGradients - Gradient Detail", () => {
     // Fullscreen is entered from a labelled icon button on each preview tile.
     await page.getByRole("button", { name: "View background in fullscreen" }).click();
 
-    // Fullscreen should show sample content
-    await expect(page.getByText("Your Headline Here")).toBeVisible();
-    await expect(page.getByText("Click anywhere to close")).toBeVisible();
+    /* The fullscreen preview shows the gradient's own name and its CSS,
+       not placeholder marketing copy. */
+    const name = await page
+      .getByRole("dialog")
+      .getByRole("heading", { level: 2 })
+      .innerText();
+    await expect(page.getByTestId("fullscreen-name")).toHaveText(name);
+    await expect(page.getByTestId("fullscreen-css")).toContainText(
+      "background: linear-gradient(",
+    );
+    await expect(page.getByText("Click anywhere else to close")).toBeVisible();
   });
 
   test("should close fullscreen preview and not persist across modals", async ({
@@ -247,14 +244,14 @@ test.describe("GoodGradients - Gradient Detail", () => {
 
     // Enter fullscreen preview
     await page.getByRole("button", { name: "View background in fullscreen" }).click();
-    await expect(page.getByText("Your Headline Here")).toBeVisible();
-    await expect(page.getByText("Click anywhere to close")).toBeVisible();
+    await expect(page.getByTestId("fullscreen-name")).toBeVisible();
+    await expect(page.getByText("Click anywhere else to close")).toBeVisible();
 
     // Click the explicit close button to close fullscreen
     await page.locator('[data-testid="fullscreen-close"]').click();
 
     // Fullscreen should close, modal should still be visible
-    await expect(page.getByText("Your Headline Here")).not.toBeVisible();
+    await expect(page.getByTestId("fullscreen-name")).not.toBeVisible();
     await expect(page.getByRole("dialog")).toBeVisible();
 
     // Close the modal
@@ -266,7 +263,7 @@ test.describe("GoodGradients - Gradient Detail", () => {
 
     // Should show the modal dialog, NOT fullscreen immediately
     await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(page.getByText("Your Headline Here")).not.toBeVisible();
+    await expect(page.getByTestId("fullscreen-name")).not.toBeVisible();
     await expect(
       page.getByRole("button", { name: "View background in fullscreen" }),
     ).toBeVisible();
@@ -359,9 +356,6 @@ test.describe("GoodGradients - URL State", () => {
     await page.locator('[data-testid="gradient-card"]').first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
 
-    // Expand settings
-    await page.getByRole("dialog").getByText("Gradient Settings").click();
-
     // Change to conic type
     const conicButton = page
       .getByRole("dialog")
@@ -369,7 +363,7 @@ test.describe("GoodGradients - URL State", () => {
     await conicButton.click();
 
     // Conic button should be active
-    await expect(conicButton).toHaveClass(/bg-white|bg-primary/);
+    await expect(conicButton).toHaveAttribute("aria-pressed", "true");
   });
 });
 
@@ -490,19 +484,19 @@ test.describe("GoodGradients - Filter Bar", () => {
       return;
     }
 
-    // Colors dropdown should be visible
+    // The hue dots are on show, all eight of them, without opening anything
     await expect(
-      page.locator('button[aria-label="Filter by colors"]'),
-    ).toBeVisible();
+      page.getByRole("group", { name: /Filter by colou?r/ }).getByRole("button"),
+    ).toHaveCount(8);
 
     // Tags/vibes dropdown should be visible
     await expect(
       page.locator('button[aria-label="Filter by tags"]'),
     ).toBeVisible();
 
-    // Gradient type dropdown should be visible
+    // Preview mode, gradient type and color format share one Display menu
     await expect(
-      page.locator('button[aria-label="Gradient type"]'),
+      page.locator('button[aria-label="Display options"]'),
     ).toBeVisible();
   });
 
@@ -525,7 +519,7 @@ test.describe("GoodGradients - Filter Bar", () => {
     // Should have some results with "Bold" tag
     const filteredCount = await cards.count();
     expect(filteredCount).toBeGreaterThan(0);
-    // With 500+ gradients, "Bold" tag should return a reasonable subset (not all)
+    // "Bold" should return a subset, not the whole library
     expect(filteredCount).toBeLessThan(400);
   });
 
@@ -536,18 +530,18 @@ test.describe("GoodGradients - Filter Bar", () => {
       return;
     }
 
-    // Open type dropdown
-    await page.locator('button[aria-label="Gradient type"]').click();
-
-    // Select "Radial" - this changes preview rendering, not filtering
-    await page.locator("button").filter({ hasText: "Radial" }).first().click();
-
-    // Wait for UI to update
-    await page.waitForTimeout(300);
-
-    // Verify dropdown shows Radial is selected (button text should reflect selection)
-    const typeButton = page.locator('button[aria-label="Gradient type"]');
-    await expect(typeButton).toContainText("Radial");
+    /* Gradient type moved into the Display menu, beside preview mode and
+       color format, and is a pressed/unpressed choice there. */
+    await page.locator('button[aria-label="Display options"]').click();
+    const radial = page
+      .getByRole("group", { name: "Gradient type" })
+      .getByRole("button", { name: "Radial" });
+    await radial.click();
+    await expect(radial).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(/[?&]t=radial(&|$)/);
+    await expect(
+      page.locator('[data-testid="gradient-card"] > div').first(),
+    ).toHaveCSS("background-image", /radial-gradient/);
 
     // Cards should still be visible (gradient type changes preview, doesn't filter)
     const cards = page.locator('[data-testid="gradient-card"]');
@@ -561,17 +555,10 @@ test.describe("GoodGradients - Filter Bar", () => {
       return;
     }
 
-    // Open colors popover
-    await page.locator('button[aria-label="Filter by colors"]').click();
-
-    // Select Purple
-    await page.locator("button").filter({ hasText: "Purple" }).first().click();
-
-    // Select Blue
-    await page.locator("button").filter({ hasText: "Blue" }).first().click();
-
-    // Wait for filter to apply
-    await page.waitForTimeout(500);
+    // Two hue dots at once
+    await page.getByRole("button", { name: "Purple", exact: true }).click();
+    await page.getByRole("button", { name: "Blue", exact: true }).click();
+    await expect(page).toHaveURL(/[?&]colors=purple(%2C|,)blue(&|$)/);
 
     // Cards should still be visible (filtered)
     const cards = page.locator('[data-testid="gradient-card"]');
@@ -586,12 +573,8 @@ test.describe("GoodGradients - Filter Bar", () => {
     }
 
     // Apply a color filter first
-    await page.locator('button[aria-label="Filter by colors"]').click();
-    await page.locator("button").filter({ hasText: "Purple" }).first().click();
-    await page.waitForTimeout(300);
-
-    // Close popover by pressing Escape
-    await page.keyboard.press("Escape");
+    const purple = page.getByRole("button", { name: "Purple", exact: true });
+    await purple.click();
     await page.waitForTimeout(300);
 
     // Clear button should appear when filters are active
@@ -602,13 +585,14 @@ test.describe("GoodGradients - Filter Bar", () => {
     await clearButton.click();
     await page.waitForTimeout(300);
 
-    // Clear button should disappear
+    // Clear button should disappear, and the dot should be released
     await expect(clearButton).not.toBeVisible();
+    await expect(purple).toHaveAttribute("aria-pressed", "false");
   });
 });
 
 /*
-  The gallery virtualizes above 100 results and ships 560, so this is the
+  The gallery virtualizes above 100 results and ships 381, so this is the
   default path, not an edge case. It had no coverage at all, which is why the
   refs-during-render warning in its config sat untouched: there was no way to
   change scroll behaviour and know whether anything broke.
@@ -732,7 +716,6 @@ test.describe("GoodGradients - Launch regressions", () => {
   }) => {
     const { dialog, names } = await openFirstCard(page);
     const title = dialog.getByRole("heading", { level: 2 });
-    await dialog.getByText("Gradient Settings").click();
     await dialog.getByRole("button", { name: /Radial/i }).click();
     await expect(page).toHaveURL(/type=radial/);
     await expect(title).toHaveText(names[0]!);
@@ -745,7 +728,6 @@ test.describe("GoodGradients - Launch regressions", () => {
 
   test("Tailwind tab emits classes Tailwind can compile", async ({ page }) => {
     const { dialog } = await openFirstCard(page);
-    await dialog.getByText("Gradient Settings").click();
     await dialog.getByRole("button", { name: /Radial/i }).click();
     await dialog.getByRole("button", { name: "Tailwind" }).click();
 

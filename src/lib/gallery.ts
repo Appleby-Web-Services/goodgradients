@@ -6,6 +6,7 @@ import {
   type GradientDefinition,
 } from "./gradient-url";
 import { filterGradientsByColors } from "./wizard";
+import { sortGradients, type SortOrder } from "./order";
 
 /**
  * Identity of a gradient's colours, ignoring type and angle. Two definitions
@@ -62,6 +63,7 @@ export interface GalleryFilters {
   colors: WizardColor[];
   tags: string[];
   favorites: string[]; // Encoded gradient definitions
+  sort?: SortOrder;
 }
 
 /** The gallery's visible list, in display order. */
@@ -71,6 +73,7 @@ export function filterGradients({
   colors,
   tags,
   favorites,
+  sort = "best",
 }: GalleryFilters): GradientPreset[] {
   let result: GradientPreset[] = gradients;
 
@@ -100,14 +103,14 @@ export function filterGradients({
     result = result.filter(
       (g) =>
         g.name.toLowerCase().includes(searchLower) ||
+        (g.aka?.some((n) => n.toLowerCase().includes(searchLower)) ?? false) ||
         g.description.toLowerCase().includes(searchLower) ||
         g.tags.some((t) => t.toLowerCase().includes(searchLower)) ||
         g.colors.some((c) => c.toLowerCase().includes(searchLower)),
     );
   }
 
-  // Sort by name alphabetically
-  return [...result].sort((a, b) => a.name.localeCompare(b.name));
+  return sortGradients(result, sort);
 }
 
 /**
@@ -141,4 +144,44 @@ export function getAdjacentPreset(
         : list.length - 1
       : (index + step + list.length) % list.length;
   return list[next] ?? null;
+}
+
+function bigrams(text: string): Set<string> {
+  const clean = text.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const out = new Set<string>();
+  for (let i = 0; i < clean.length - 1; i++) out.add(clean.slice(i, i + 2));
+  return out;
+}
+
+/* Dice coefficient on letter pairs: 1 for the same word, 0 for nothing
+   shared. Forgiving of typos and of a missing or extra letter. */
+function similarity(a: Set<string>, b: Set<string>): number {
+  if (a.size === 0 || b.size === 0) return 0;
+  let shared = 0;
+  for (const pair of a) if (b.has(pair)) shared++;
+  return (2 * shared) / (a.size + b.size);
+}
+
+/**
+ * The presets whose names (current or former) or tags come closest to a
+ * search that matched nothing, best first. Empty when nothing is even close,
+ * so the caller can say so instead of showing four arbitrary swatches.
+ */
+export function nearestGradients(query: string, limit = 4): GradientPreset[] {
+  const wanted = bigrams(query);
+  if (wanted.size === 0) return [];
+  return gradients
+    .map((g) => {
+      /* A name that is close beats a tag that is close. */
+      const names = [g.name, ...(g.aka ?? []), ...g.name.split(" ")];
+      const score = Math.max(
+        ...names.map((w) => similarity(wanted, bigrams(w))),
+        ...g.tags.map((w) => similarity(wanted, bigrams(w)) * 0.8),
+      );
+      return { g, score };
+    })
+    .filter(({ score }) => score >= 0.4)
+    .sort((a, b) => b.score - a.score || a.g.name.localeCompare(b.g.name))
+    .slice(0, limit)
+    .map(({ g }) => g);
 }

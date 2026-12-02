@@ -12,6 +12,7 @@ import {
   encodeGradient,
   encodeGradientToParams,
 } from "./gradient-url";
+import { SORT_ORDERS, type SortOrder } from "./order";
 
 const DEFAULT_STATE: AppState = {
   view: "gallery",
@@ -22,6 +23,7 @@ const DEFAULT_STATE: AppState = {
   colors: [],
   tags: [],
   gradientType: "linear",
+  sort: "best",
   isAnimating: true,
   previewMode: "background",
   colorFormat: "hex",
@@ -126,6 +128,12 @@ export function parseURLState(
     state.gradientType = typeFilter as GradientTypeFilter;
   }
 
+  // Gallery order
+  const sort = searchParams.get("s");
+  if (sort && SORT_ORDERS.includes(sort as SortOrder)) {
+    state.sort = sort as SortOrder;
+  }
+
   // Parse color format
   const colorFormat = searchParams.get("cf");
   if (colorFormat && VALID_COLOR_FORMATS.includes(colorFormat as ColorFormat)) {
@@ -184,6 +192,9 @@ export function serializeStateToURL(state: Partial<AppState>): URLSearchParams {
   // Gradient type filter (for preview)
   if (state.gradientType && state.gradientType !== "linear")
     params.set("t", state.gradientType);
+
+  // Gallery order
+  if (state.sort && state.sort !== "best") params.set("s", state.sort);
 
   // Color format
   if (state.colorFormat && state.colorFormat !== "hex")
@@ -278,6 +289,8 @@ export function getMinimalShareState(state: AppState): Partial<AppState> {
   // Gradient type filter (only if not default)
   if (state.gradientType && state.gradientType !== "linear")
     minimal.gradientType = state.gradientType;
+
+  if (state.sort && state.sort !== "best") minimal.sort = state.sort;
 
   // Color format (only if not default)
   if (state.colorFormat && state.colorFormat !== "hex")

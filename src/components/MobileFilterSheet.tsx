@@ -1,11 +1,4 @@
-import {
-  SlidersHorizontal,
-  Check,
-  Heart,
-  Layout,
-  Blend,
-  Palette,
-} from "./icons";
+import { SlidersHorizontal, Check, Heart } from "./icons";
 import { Button } from "./ui/button";
 import { useColorSpelling } from "@/hooks/useLocale";
 import {
@@ -17,21 +10,20 @@ import {
   SheetFooter,
   SheetTrigger,
 } from "./ui/sheet";
-import {
-  AnimationSpeedSlider,
-  applyAnimationSpeed,
-} from "./AnimationSpeedSlider";
+import { AnimationSpeedSlider } from "./AnimationSpeedSlider";
+import { AnimationGrid } from "./AnimationGrid";
+import { Choice } from "./Choice";
 import { cn } from "@/lib/utils";
 import { COLOR_OPTIONS } from "@/lib/wizard";
 import { COLOR_FORMAT_OPTIONS } from "@/lib/color-format";
+import { GRADIENT_TYPES, PREVIEW_MODES, SORT_OPTIONS } from "@/lib/options";
 import { allTags } from "@/data/gradients";
-import { animations } from "@/data/animations";
+import type { SortOrder } from "@/lib/order";
 import type {
   WizardColor,
   GradientTypeFilter,
   UIPreviewMode,
   ColorFormat,
-  Animation,
 } from "@/types";
 
 // Priority tags for mobile - most useful/common ones
@@ -61,6 +53,7 @@ const getMobileFilteredTags = (): string[] => {
 interface MobileFilterSheetProps {
   colors: WizardColor[];
   tags: string[];
+  sort: SortOrder;
   gradientType: GradientTypeFilter;
   previewMode: UIPreviewMode;
   colorFormat: ColorFormat;
@@ -69,6 +62,7 @@ interface MobileFilterSheetProps {
   showFavoritesOnly: boolean;
   onToggleColor: (color: WizardColor) => void;
   onToggleTag: (tag: string) => void;
+  onSortChange: (sort: SortOrder) => void;
   onGradientTypeChange: (type: GradientTypeFilter) => void;
   onPreviewModeChange: (mode: UIPreviewMode) => void;
   onColorFormatChange: (format: ColorFormat) => void;
@@ -79,81 +73,32 @@ interface MobileFilterSheetProps {
   activeFilterCount: number;
 }
 
-const GRADIENT_TYPES: { value: GradientTypeFilter; label: string }[] = [
-  { value: "linear", label: "Linear" },
-  { value: "radial", label: "Radial" },
-  { value: "conic", label: "Conic" },
-];
-
-const PREVIEW_MODES: {
-  value: UIPreviewMode;
-  label: string;
-  icon: typeof Layout;
-}[] = [
-  { value: "background", label: "Background", icon: Layout },
-  { value: "button", label: "Button", icon: Layout },
-  { value: "badge", label: "Badge", icon: Layout },
-  { value: "text", label: "Text", icon: Layout },
-  { value: "border", label: "Border", icon: Layout },
-];
-
-// Parse animation properties from the property string
-function parseAnimationStyle(
-  animation: Animation | undefined,
-): React.CSSProperties {
-  if (!animation || !animation.property) {
-    return {};
-  }
-
-  const animMatch = animation.property.match(/animation:\s*([^;]+);?/);
-  const animValue = animMatch ? animMatch[1] : undefined;
-  const bgSizeMatch = animation.property.match(/background-size:\s*([^;]+);?/);
-  const bgSize = bgSizeMatch ? bgSizeMatch[1] : undefined;
-
-  return {
-    ...(bgSize ? { backgroundSize: bgSize } : {}),
-    ...(animValue ? { animation: animValue } : {}),
-  };
-}
-
-function FilterSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-2">
-      <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-        {title}
-      </h3>
-      {children}
-    </div>
-  );
-}
-
-function OptionPill({
+/* A toggle the size of a thumb: solid ink when on. */
+function Chip({
   selected,
   onClick,
   children,
   ariaLabel,
+  className,
 }: {
   selected: boolean;
   onClick: () => void;
   children: React.ReactNode;
   ariaLabel?: string;
+  className?: string;
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-label={ariaLabel}
       aria-pressed={selected}
       className={cn(
-        "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
+        "flex h-9 items-center gap-2 rounded-md px-3 text-xs",
         selected
-          ? "bg-foreground text-background font-medium"
-          : "bg-muted text-muted-foreground hover:bg-muted/80",
+          ? "bg-foreground font-medium text-background"
+          : "bg-muted text-muted-foreground",
+        className,
       )}
     >
       {children}
@@ -164,6 +109,7 @@ function OptionPill({
 export function MobileFilterSheet({
   colors,
   tags,
+  sort,
   gradientType,
   previewMode,
   colorFormat,
@@ -172,6 +118,7 @@ export function MobileFilterSheet({
   showFavoritesOnly,
   onToggleColor,
   onToggleTag,
+  onSortChange,
   onGradientTypeChange,
   onPreviewModeChange,
   onColorFormatChange,
@@ -182,25 +129,24 @@ export function MobileFilterSheet({
   activeFilterCount,
 }: MobileFilterSheetProps) {
   const spelling = useColorSpelling();
-  const previewGradient = "linear-gradient(135deg, #000 0%, #fff 100%)";
   return (
     <Sheet>
       <SheetTrigger asChild>
         <Button
           variant="ghost"
-          size="icon-sm"
-          className="relative"
+          size="icon"
+          className="relative -ml-1 text-foreground"
           aria-label="Open filters"
         >
-          <SlidersHorizontal className="w-4 h-4" />
+          <SlidersHorizontal className="h-4 w-4" />
           {activeFilterCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-4 h-4 bg-white text-black text-[10px] font-bold rounded-full flex items-center justify-center">
+            <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-sm bg-foreground px-1 text-[10px] font-medium text-background">
               {activeFilterCount}
             </span>
           )}
         </Button>
       </SheetTrigger>
-      <SheetContent side="bottom" className="max-h-[80vh] overflow-y-auto">
+      <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
         <SheetHeader>
           <SheetTitle>Filters</SheetTitle>
           <SheetDescription className="sr-only">
@@ -208,186 +154,99 @@ export function MobileFilterSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-6 py-4 px-4">
-          {/* Colors */}
-          <FilterSection title={`${spelling.Colors} (select multiple)`}>
-            <div className="flex flex-wrap gap-2">
+        <div className="space-y-5 px-4 pb-4">
+          <div role="group" aria-label={`Filter by ${spelling.color}`}>
+            <div className="group-label mb-1.5">
+              {spelling.Color}. Pick more than one to narrow it down.
+            </div>
+            <div className="flex flex-wrap gap-1.5">
               {COLOR_OPTIONS.map((opt) => (
-                <button
+                <Chip
                   key={opt.value}
+                  selected={colors.includes(opt.value)}
                   onClick={() => onToggleColor(opt.value)}
-                  aria-label={`${opt.label} color`}
-                  aria-pressed={colors.includes(opt.value)}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors",
-                    colors.includes(opt.value)
-                      ? "bg-foreground text-background font-medium"
-                      : "bg-muted text-muted-foreground hover:bg-muted/80",
-                  )}
+                  ariaLabel={`${opt.label} color`}
                 >
-                  <div
-                    className="w-4 h-4 rounded border border-white/20"
+                  <span
+                    className="h-3.5 w-3.5 rounded-full"
                     style={{ background: opt.previewGradient }}
                   />
                   {opt.label}
-                  {colors.includes(opt.value) && <Check className="w-3 h-3" />}
-                </button>
+                </Chip>
               ))}
             </div>
-          </FilterSection>
+          </div>
 
-          {/* Gradient Type */}
-          <FilterSection title="Type">
-            <div className="flex flex-wrap gap-2">
-              {GRADIENT_TYPES.map((opt) => (
-                <OptionPill
-                  key={opt.value}
-                  selected={gradientType === opt.value}
-                  onClick={() => onGradientTypeChange(opt.value)}
-                >
-                  <Blend className="w-3.5 h-3.5" />
-                  {opt.label}
-                </OptionPill>
-              ))}
-            </div>
-          </FilterSection>
-
-          {/* Favorites Toggle */}
-          <FilterSection title="Favorites">
-            <button
-              onClick={onToggleFavorites}
-              className={cn(
-                "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors w-full justify-center",
-                showFavoritesOnly
-                  ? "bg-red-500/20 text-red-400 border border-red-500/30"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80",
-              )}
-              aria-pressed={showFavoritesOnly}
-            >
-              <Heart
-                className={cn("w-4 h-4", showFavoritesOnly && "fill-current")}
-              />
-              {showFavoritesOnly
-                ? "Showing Favorites Only"
-                : "Show Favorites Only"}
-            </button>
-          </FilterSection>
-
-          {/* Preview Mode */}
-          <FilterSection title="Preview">
-            <div className="flex flex-wrap gap-2">
-              {PREVIEW_MODES.map((opt) => (
-                <OptionPill
-                  key={opt.value}
-                  selected={previewMode === opt.value}
-                  onClick={() => onPreviewModeChange(opt.value)}
-                >
-                  <Layout className="w-3.5 h-3.5" />
-                  {opt.label}
-                </OptionPill>
-              ))}
-            </div>
-          </FilterSection>
-
-          {/* Color Format */}
-          <FilterSection title={`${spelling.Color} Format`}>
-            <div className="flex flex-wrap gap-2">
-              {COLOR_FORMAT_OPTIONS.map((opt) => (
-                <OptionPill
-                  key={opt.value}
-                  selected={colorFormat === opt.value}
-                  onClick={() => onColorFormatChange(opt.value)}
-                >
-                  <Palette className="w-3.5 h-3.5" />
-                  {opt.label}
-                </OptionPill>
-              ))}
-            </div>
-          </FilterSection>
-
-          {/* Animation Picker */}
-          <FilterSection title="Animation">
-            <div className="grid grid-cols-3 gap-2">
-              {animations.map((anim) => {
-                const isSelected =
-                  anim.id === "none"
-                    ? !selectedAnimationId
-                    : selectedAnimationId === anim.id;
-
-                const baseStyle = parseAnimationStyle(
-                  anim.id !== "none" ? anim : undefined,
-                );
-                const styleWithSpeed =
-                  anim.id !== "none"
-                    ? applyAnimationSpeed(baseStyle, animationSpeed)
-                    : baseStyle;
-
-                return (
-                  <button
-                    key={anim.id}
-                    onClick={() => {
-                      if (anim.id === "none") {
-                        onAnimationChange(null);
-                      } else {
-                        onAnimationChange(anim.id);
-                      }
-                    }}
-                    className={cn(
-                      "rounded-lg border overflow-hidden transition-all",
-                      isSelected
-                        ? "border-foreground ring-2 ring-foreground/20"
-                        : "border-border hover:border-ring",
-                    )}
-                  >
-                    <div
-                      className="h-10"
-                      style={{
-                        background: previewGradient,
-                        ...styleWithSpeed,
-                      }}
-                    />
-                    <div className="p-1.5 bg-card">
-                      <p className="text-[10px] text-card-foreground font-medium truncate">
-                        {anim.name}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-            {/* Speed slider - only show when animation is selected */}
-            {selectedAnimationId && (
-              <div className="mt-3 pt-3 border-t border-border">
-                <AnimationSpeedSlider
-                  speed={animationSpeed}
-                  onChange={onAnimationSpeedChange}
-                />
-              </div>
-            )}
-          </FilterSection>
-
-          {/* Tags - with reduced set for mobile */}
-          <FilterSection title="Style">
-            <div className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Filter by tags">
+            <div className="group-label mb-1.5">Tags</div>
+            <div className="flex flex-wrap gap-1.5">
               {getMobileFilteredTags().map((tag) => (
-                <button
+                <Chip
                   key={tag}
+                  selected={tags.includes(tag)}
                   onClick={() => onToggleTag(tag)}
-                  aria-label={`${tag} tag`}
-                  aria-pressed={tags.includes(tag)}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors capitalize",
-                    tags.includes(tag)
-                      ? "bg-foreground text-background font-medium"
-                      : "bg-muted text-muted-foreground hover:bg-muted/80",
-                  )}
+                  ariaLabel={`${tag} tag`}
+                  className="capitalize"
                 >
                   {tag}
-                  {tags.includes(tag) && <Check className="w-3 h-3" />}
-                </button>
+                  {tags.includes(tag) && <Check className="h-3 w-3" />}
+                </Chip>
               ))}
             </div>
-          </FilterSection>
+          </div>
+
+          <Chip
+            selected={showFavoritesOnly}
+            onClick={onToggleFavorites}
+            className="w-full justify-center"
+          >
+            <Heart
+              className={cn("h-4 w-4", showFavoritesOnly && "fill-current")}
+            />
+            {showFavoritesOnly ? "Showing favorites only" : "Show favorites only"}
+          </Chip>
+
+          <Choice
+            label="Order"
+            options={SORT_OPTIONS}
+            value={sort}
+            onChange={onSortChange}
+          />
+          <Choice
+            label="Show each gradient as"
+            options={PREVIEW_MODES}
+            value={previewMode}
+            onChange={onPreviewModeChange}
+          />
+          <Choice
+            label="Gradient type"
+            options={GRADIENT_TYPES}
+            value={gradientType}
+            onChange={onGradientTypeChange}
+          />
+          <Choice
+            label={`${spelling.Color} format`}
+            options={COLOR_FORMAT_OPTIONS}
+            value={colorFormat}
+            onChange={onColorFormatChange}
+          />
+
+          <div>
+            <div className="group-label mb-1.5">Animate every swatch</div>
+            <AnimationGrid
+              selectedAnimationId={selectedAnimationId}
+              animationSpeed={animationSpeed}
+              onSelect={onAnimationChange}
+              className="grid-cols-3"
+            />
+            {selectedAnimationId && (
+              <AnimationSpeedSlider
+                className="mt-3"
+                speed={animationSpeed}
+                onChange={onAnimationSpeedChange}
+              />
+            )}
+          </div>
         </div>
 
         <SheetFooter className="flex-row gap-2">

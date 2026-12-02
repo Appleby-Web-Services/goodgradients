@@ -7,26 +7,12 @@ export interface ColorOption {
   previewGradient: string;
 }
 
+/* In colour-wheel order, which is the order the hue dots are shown in. */
 export const COLOR_OPTIONS: ColorOption[] = [
-  {
-    value: "Purple",
-    label: "Purple",
-    previewGradient: "linear-gradient(135deg, #8B5CF6 0%, #A855F7 100%)",
-  },
-  {
-    value: "Blue",
-    label: "Blue",
-    previewGradient: "linear-gradient(135deg, #3B82F6 0%, #06B6D4 100%)",
-  },
-  {
-    value: "Green",
-    label: "Green",
-    previewGradient: "linear-gradient(135deg, #22C55E 0%, #10B981 100%)",
-  },
   {
     value: "Pink",
     label: "Pink",
-    previewGradient: "linear-gradient(135deg, #EC4899 0%, #F472B6 100%)",
+    previewGradient: "linear-gradient(135deg, #F43F5E 0%, #EC4899 100%)",
   },
   {
     value: "Orange",
@@ -34,20 +20,35 @@ export const COLOR_OPTIONS: ColorOption[] = [
     previewGradient: "linear-gradient(135deg, #F97316 0%, #FBBF24 100%)",
   },
   {
+    value: "Green",
+    label: "Green",
+    previewGradient: "linear-gradient(135deg, #84CC16 0%, #16A34A 100%)",
+  },
+  {
     value: "Teal",
     label: "Teal",
-    previewGradient: "linear-gradient(135deg, #14B8A6 0%, #06B6D4 100%)",
+    previewGradient: "linear-gradient(135deg, #2DD4BF 0%, #0891B2 100%)",
+  },
+  {
+    value: "Blue",
+    label: "Blue",
+    previewGradient: "linear-gradient(135deg, #38BDF8 0%, #2563EB 100%)",
+  },
+  {
+    value: "Purple",
+    label: "Purple",
+    previewGradient: "linear-gradient(135deg, #8B5CF6 0%, #C026D3 100%)",
   },
   {
     value: "Neutral",
     label: "Neutral",
-    previewGradient: "linear-gradient(135deg, #6B7280 0%, #9CA3AF 100%)",
+    previewGradient: "linear-gradient(135deg, #D4D4D8 0%, #52525B 100%)",
   },
   {
     value: "Multi",
     label: "Colorful",
     previewGradient:
-      "linear-gradient(135deg, #EC4899 0%, #8B5CF6 50%, #06B6D4 100%)",
+      "conic-gradient(from 0deg, #F43F5E, #FBBF24, #22C55E, #06B6D4, #6366F1, #EC4899, #F43F5E)",
   },
 ];
 
