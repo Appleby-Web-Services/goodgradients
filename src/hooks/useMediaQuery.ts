@@ -33,3 +33,12 @@ export function useMediaQuery(query: string): boolean {
 export function useIsMobile(): boolean {
   return useMediaQuery('(max-width: 639px)');
 }
+
+/**
+ * True when the visitor has asked their system for less motion. Animations
+ * that start on their own (the swatch wall, the animation thumbnails) stay
+ * still; the open gradient's preview still plays the one they pick.
+ */
+export function usePrefersReducedMotion(): boolean {
+  return useMediaQuery('(prefers-reduced-motion: reduce)');
+}
