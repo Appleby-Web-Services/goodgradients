@@ -875,3 +875,167 @@ test.describe("GoodGradients - Launch regressions", () => {
     expect(overlaps).toBe(false);
   });
 });
+
+/*
+  Polish pass before launch. Each test is named after what a visitor does.
+*/
+test.describe("GoodGradients - Polish", () => {
+  const cards = '[data-testid="gradient-card"]';
+  const historyLength = (page: import("@playwright/test").Page) =>
+    page.evaluate(() => window.history.length);
+
+  test("one Back closes a gradient, however much was changed inside it", async ({
+    page,
+  }) => {
+    await page.goto("/?colors=purple");
+    await page.waitForSelector(cards, { timeout: 15000 });
+    const before = await historyLength(page);
+    const dialog = page.getByRole("dialog");
+
+    await page.locator(cards).first().click();
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/[?&]g=/);
+    expect(await historyLength(page)).toBe(before + 1);
+    const opened = page.url();
+
+    // Step, change type, change angle: the entry is replaced, never added to.
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(page).not.toHaveURL(opened);
+    await dialog.getByRole("button", { name: /Radial/i }).click();
+    await expect(page).toHaveURL(/type=radial/);
+    await dialog.getByRole("button", { name: /Conic/i }).click();
+    await dialog.getByLabel("Gradient angle").fill("90");
+    await expect(page).toHaveURL(/angle=90/);
+    expect(await historyLength(page)).toBe(before + 1);
+
+    await page.goBack();
+    await expect(dialog).not.toBeVisible();
+    await expect(page).toHaveURL(/\/\?colors=purple$/);
+
+    // Forward is the gradient as it was left, not a trap of stale steps.
+    await page.goForward();
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/angle=90/);
+    await page.goBack();
+    await expect(dialog).not.toBeVisible();
+  });
+
+  test("closing with Escape returns to the gallery entry and adds none", async ({
+    page,
+  }) => {
+    await page.goto("/?colors=purple");
+    await page.waitForSelector(cards, { timeout: 15000 });
+    const before = await historyLength(page);
+    const dialog = page.getByRole("dialog");
+
+    await page.locator(cards).first().click();
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/[?&]g=/);
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+    await expect(page).toHaveURL(/\/\?colors=purple$/);
+
+    // A second gradient takes the place of the first: still one entry deep.
+    await page.locator(cards).nth(1).click();
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/[?&]g=/);
+    expect(await historyLength(page)).toBe(before + 1);
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(dialog).not.toBeVisible();
+    await expect(page).toHaveURL(/\/\?colors=purple$/);
+    expect(await historyLength(page)).toBe(before + 1);
+  });
+
+  test("a shared link opens the gradient; closing it leaves the gallery", async ({
+    page,
+  }) => {
+    await page.goto("/?g=667eea-764ba2");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    const before = await historyLength(page);
+
+    await page.keyboard.press("ArrowRight");
+    await expect(page).not.toHaveURL(/g=667eea-764ba2/);
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    expect(await historyLength(page)).toBe(before);
+
+    // From here it behaves like any visit: open pushes, Back closes.
+    await page.locator(cards).first().click();
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/[?&]g=/);
+    await page.goBack();
+    await expect(dialog).not.toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`Copy Code never sits on the code at ${viewport.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      // Animated, so the CSS is long enough to scroll.
+      await page.goto("/?g=667eea-764ba2&a=breathe-move&pm=button");
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      const code = dialog.getByTestId("code-output");
+      const copy = dialog.getByRole("button", { name: "Copy code" });
+      await copy.scrollIntoViewIfNeeded();
+
+      const scrolls = await code.evaluate(
+        (el) => el.scrollHeight > el.clientHeight,
+      );
+      expect(scrolls).toBe(true);
+      for (const top of [0, 99999]) {
+        await code.evaluate((el, y) => el.scrollTo(0, y), top);
+        const codeBox = (await code.boundingBox())!;
+        const copyBox = (await copy.boundingBox())!;
+        expect(copyBox.y).toBeGreaterThanOrEqual(codeBox.y + codeBox.height);
+      }
+    });
+  }
+
+  test("exports print hex in lower case, like the colour chips", async ({
+    page,
+  }) => {
+    await page.goto("/?g=667eea-764ba2");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    const code = dialog.getByTestId("code-output");
+    await expect(code).toContainText("#667eea 0%, #764ba2 100%");
+    await dialog.getByRole("button", { name: "Tailwind", exact: true }).click();
+    await expect(code).toContainText("from-[#667eea] to-[#764ba2]");
+    await dialog.getByRole("button", { name: "AI Agent", exact: true }).click();
+    await expect(code).toContainText("#667eea at 0%");
+  });
+
+  test("unknown filter values in a link are dropped, not applied", async ({
+    page,
+  }) => {
+    await page.goto("/?c=Nonsense&tags=nonsense");
+    await expect(page.locator(cards).first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("No gradients found")).not.toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+  });
+});
+
+test.describe("GoodGradients - Polish, on a touch screen", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("the fullscreen hint says Tap", async ({ page }) => {
+    await page.goto("/?g=667eea-764ba2");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page
+      .getByRole("button", { name: "View background in fullscreen" })
+      .tap();
+    await expect(
+      page.getByText("Tap the code to copy it. Tap anywhere else to close."),
+    ).toBeVisible();
+  });
+});

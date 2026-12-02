@@ -6,6 +6,9 @@ import {
   serializeStateToURL,
 } from "./state";
 import type { AppState } from "@/types";
+import { allTags, gradients } from "@/data/gradients";
+import { generateCSV } from "./csv-export";
+import { convertGradientColors } from "./color-format";
 
 const base: AppState = {
   view: "gallery",
@@ -47,5 +50,38 @@ describe("buildURL", () => {
 
   it("returns the bare path when there is nothing to encode", () => {
     expect(buildURL({}, { pathname: "/", search: "" })).toBe("/");
+  });
+});
+
+describe("filter values that do not exist", () => {
+  const parse = (query: string) => parseURLState(new URLSearchParams(query));
+
+  it("drops an unknown category", () => {
+    expect(parse("c=Nonsense").category).toBeUndefined();
+  });
+
+  it("keeps a real category, whatever its case", () => {
+    expect(parse("c=Purple").category).toBe("Purple");
+    expect(parse("c=favorites").category).toBe("Favorites");
+  });
+
+  it("drops unknown tags and keeps the real ones beside them", () => {
+    const real = allTags[0] ?? "";
+    expect(parse("tags=nonsense").tags).toBeUndefined();
+    expect(parse(`tags=nonsense,${real.toUpperCase()},${real}`).tags).toEqual([
+      real,
+    ]);
+  });
+});
+
+describe("hex case in exports", () => {
+  it("is lower case in copied CSS and in the CSV", () => {
+    const upper = /#[0-9a-f]*[A-F][0-9a-fA-F]*\b/;
+    const preset = gradients[0];
+    expect(preset?.gradient).toMatch(upper);
+    expect(convertGradientColors(preset?.gradient ?? "", "hex")).not.toMatch(
+      upper,
+    );
+    expect(generateCSV(gradients.slice(0, 5))).not.toMatch(upper);
   });
 });

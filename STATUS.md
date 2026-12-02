@@ -4,9 +4,11 @@
 
 The pre-launch fixes and the redesign shipped on 2026-12-02 (`main` at
 `a4e94da`); boxes marked _(branch)_ or _(design)_ went live with that deploy.
-The launch QA and search-readiness pass is on the branch `launch/seo-qa`, open
-as a pull request. Boxes marked _(seo-qa)_ are verified on a local production
-build and become true in production once that branch merges and deploys.
+The launch QA and search-readiness pass (`launch/seo-qa`) is merged into
+`main`. A polish pass and the launch images are on the branch `launch/polish`,
+open as a pull request. Boxes marked _(polish)_ are verified on a local
+production build and become true in production once that branch merges and
+deploys.
 
 Levels follow `~/dev/.claude/reference/definition-of-done.md`.
 
@@ -54,13 +56,20 @@ MVP released: the product works and is reachable.
 - [x] Offline reload keeps IBM Plex Mono: the three latin font files are precached _(seo-qa; offline it fell back to a system monospace)_
 - [x] Unknown addresses get a real "Page not found" page (`404.html`, status 404) instead of the gallery under the wrong URL _(seo-qa)_
 - [x] Search field's clear button is drawn in ink, not browser blue; the fullscreen hint wraps on a 360px phone _(seo-qa)_
+- [x] One open gradient is one history entry: opening pushes, arrow steps and type, angle and animation changes replace, and Esc, X or a click outside go back to the gallery entry it was opened from. One Back always closes the gradient; a shared link still opens it _(polish; every step used to push)_
+- [x] Copy Code has its own row under the code and no longer covers it while long code scrolls _(polish)_
+- [x] Hex is lower case in the CSS and Tailwind tabs, the swatch copy button, the `c` shortcut and the CSV, matching the colour chips. Kotlin keeps `Color(0xFF667EEA)` _(polish)_
+- [x] Unknown `?c=` and `?tags=` values in a link are dropped on load instead of showing "No gradients found" _(polish)_
+- [x] The fullscreen hint says "Tap" on touch screens _(polish)_
+- [x] The privacy policy is written in the first person singular, like the footer _(polish)_
 
 ### Engineering
 
 - [x] React 19, Vite 6, Tailwind CSS 4, TypeScript strict
 - [x] `bun run build` passes
-- [x] Unit tests: 148 passing (Vitest) _(seo-qa; 137 before it)_
-- [x] E2E + accessibility tests: 66 passing (Playwright, Chromium) _(seo-qa; 61 before it)_
+- [x] Unit tests: 152 passing (Vitest) _(polish; 148 before it)_
+- [x] E2E + accessibility tests: 74 passing (Playwright, Chromium) _(polish; 66 before it)_
+- [x] `bun run verify` on `launch/polish` (local preview, 2026-12-02): axe clean at 393px and 1440px, LCP 1.52 s, CLS 0.0004, 163 KB transferred
 - [x] `bun run verify` on the design branch (local preview, 2026-12-01): axe clean at 393px and 1440px, LCP 1.32 s, CLS 0.0001, 296 KB transferred
 - [x] `bun run verify` on `launch/seo-qa` (local preview, 2026-12-02): axe clean at 393px and 1440px, LCP 1.36 s, CLS 0.0004, 163 KB transferred
 - [x] A unit test fails if the gradient count in `index.html`, `public/manifest.json`, `public/404.html` or `README.md` drifts from the data _(design; 404 page added on seo-qa)_
@@ -75,7 +84,7 @@ MVP released: the product works and is reachable.
 
 - [x] Custom domain with HTTPS (goodgradients.com)
 - [x] CI/CD: GitHub Actions deploys to GitHub Pages on push to main, gated on tests
-- [x] Daily uptime workflow
+- [x] Daily uptime workflow. GitHub had switched it off for inactivity (`disabled_inactivity`); re-enabled with `gh workflow enable` on 2026-12-02
 - [x] Lighthouse (deployed, mobile, 2026-09-13): performance 98, accessibility 100, best practices 100, SEO 100 (`docs/perf-results.md`)
 - [x] Lighthouse 13.6 (mobile, 2026-12-02, three runs each): production at `a4e94da` scored performance 96 / 96 / 96, accessibility 100, best practices 100, SEO 100; the `launch/seo-qa` build on a local preview scored 95 / 99 / 100, 100, 100, 100 _(seo-qa)_
 - [x] Title, meta description, Open Graph and Twitter tags, favicon
@@ -142,7 +151,7 @@ Checked on 2026-12-02: the live page has no `google-site-verification` or
 - [x] Mobile-responsive
 - [x] og-image.png (1200x630), favicon, PWA icons, all generated from one GG mark and the real data by `bun run brand` _(design)_
 - [x] One web manifest (`public/manifest.json`) with separate `any` and `maskable` icons; the plugin-generated duplicate is off _(design)_
-- [ ] Screenshots / GIF / demo video for launch posts
+- [x] Launch images in `marketing/`, made by `bun run marketing`: Instagram square (1080x1080), portrait (1080x1350) and Story cover (1080x1920), plus a 9.8 s looping capture of the wall, a gradient, an animation and Copy Code (`social.mp4`, 1080x1080 H.264, and `social.gif`, 540x540) _(polish)_
 
 ### Support and legal
 
@@ -165,18 +174,19 @@ Draft copy for these is in the appendix.
 
 - [x] ~~Ship the branch.~~ `launch/finish-unfinished` is merged and live.
 - [x] ~~Ship the design branch.~~ `launch/design` is merged and live.
-- [ ] **Ship `launch/seo-qa`.** Review the pull request, merge, let CI deploy, then run `bun run indexnow`.
+- [x] ~~Ship `launch/seo-qa`.~~ Merged. `bun run indexnow` still has to be run once (see Search engine indexing).
 - [x] ~~"500+ gradients" claim.~~ Resolved on `launch/design`: de-duplicated to 381 and every claim restated as the plain number.
 - [ ] **Design calls left to taste** (all on `launch/design`): the 40 names in `BEST_FIRST` (`src/lib/order.ts`); the wordmark's gradient full stop; an all-monospace interface; hearts in ink instead of red; the footer and empty-state copy; the renamed presets (Kingfisher, Violet Core, Indigo Dusk and twelve that took a duplicate's name).
 - [ ] **Launch copy below still says "500+" and "designer-curated".** It is draft copy and was left alone; rewrite it against the real number before posting.
 - [ ] **`keywords` meta tag** was removed with the rest of the filler meta (`language`, `revisit-after`). Search engines ignore all three; put it back if you disagree.
 - [ ] **`src/lib/export.ts`.** Nothing imports it; the modal builds its own export strings. Its Tailwind output was fixed on the branch, but the file is dead. Delete it, or route the modal through it.
-- [ ] **Browser history.** Every gradient change in the modal (arrow keys, type, each angle step) pushes a history entry, so Back can take many presses to leave. Decide whether in-modal changes should replace instead of push.
+- [x] ~~Browser history.~~ Resolved on `launch/polish`: changes inside an open gradient replace its history entry.
 - [x] ~~Global shortcuts outside the modal.~~ Resolved on `launch/seo-qa`: `Space`, `c` and `f` are bound only while a gradient is open, and `Space` never overrides a focused button.
 - [ ] **Search terms in analytics.** `search_performed` sends the query text (trimmed, lowercased, max 64 chars). Keep, or send only the length.
 - [ ] **Tracked build artefacts and the design export.** `bundle-stats.html`, `tsconfig*.tsbuildinfo` and `original/` are committed. Untrack or keep.
 - [ ] **Roadmap phases 2-3** in `TODO.md` (complex gradients library and beyond): schedule or shelve. `TODO.md` phase 1 still lists Animation Studio removal, which is done.
-- [ ] **Left to taste on `launch/seo-qa`:** the manifest's `short_name` ("Gradients"); CSS code in upper-case hex while the colour chips are lower-case; the Copy Code button sitting over long code as it scrolls; the modal's own preview still animating under "reduce motion" once an animation is picked; the privacy policy's "we" against the footer's "I"; whether the invalid `?c=` and `?tags=` values should be dropped from the URL rather than showing "No gradients found".
+- [ ] **Ship `launch/polish`.** Review the pull request, merge, let CI deploy.
+- [ ] **Left to taste:** the manifest's `short_name` ("Gradients"); the modal's own preview still animating under "reduce motion" once an animation is picked; an animation picked in the modal carrying over to the wall; Kotlin's upper-case `0xFF667EEA` beside lower-case hex everywhere else. (Hex case, the Copy Code position, the privacy policy's voice and the invalid filter values were settled on `launch/polish`.)
 - [ ] **Later (Done-Done-Done):** error tracking (Sentry), auto theme, gradient editor, AI gradient generator, collections, Figma plugin, VS Code extension.
 
 ---

@@ -1,5 +1,6 @@
 import type { GradientPreset } from "@/types";
 import { parseGradientCSS } from "./gradient-url";
+import { lowerCaseHex } from "./color-format";
 
 /**
  * Escapes a CSV field value according to RFC 4180
@@ -39,10 +40,10 @@ export function generateCSV(gradients: GradientPreset[]): string {
       escapeCSVField(gradient.description),
       escapeCSVField(gradient.category),
       escapeCSVField(gradient.tags.join(", ")),
-      escapeCSVField(gradient.colors.join(", ")),
+      escapeCSVField(lowerCaseHex(gradient.colors.join(", "))),
       escapeCSVField(type),
       escapeCSVField(String(angle)),
-      escapeCSVField(gradient.gradient),
+      escapeCSVField(lowerCaseHex(gradient.gradient)),
     ].join(",");
   });
 
