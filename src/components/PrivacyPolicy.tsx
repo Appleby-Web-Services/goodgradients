@@ -30,18 +30,18 @@ export function PrivacyPolicy() {
           <section>
             <h2 className="text-lg font-medium text-foreground mb-3">Overview</h2>
             <p>
-              Good Gradients is a free, open-source CSS gradient generator. We
-              respect your privacy and are committed to transparency about our
-              data practices.
+              Good Gradients is a free, open-source library of CSS gradients.
+              I'm Andrew Appleby. I made it and I keep it running. This page
+              lists what the site collects and what stays in your browser.
             </p>
           </section>
 
           <section>
             <h2 className="text-lg font-medium text-foreground mb-3">
-              Data We Collect
+              Data I Collect
             </h2>
             <p className="mb-3">
-              <strong className="text-foreground">Analytics:</strong> We use{" "}
+              <strong className="text-foreground">Analytics:</strong> I use{" "}
               <a
                 href="https://posthog.com"
                 target="_blank"
@@ -50,7 +50,7 @@ export function PrivacyPolicy() {
               >
                 PostHog
               </a>{" "}
-              to collect anonymous usage analytics. This includes:
+              to see how the site is used. It records:
             </p>
             <ul className="list-disc list-inside space-y-1 ml-4">
               <li>Pages visited</li>
@@ -65,8 +65,8 @@ export function PrivacyPolicy() {
               <li>Approximate geographic region</li>
             </ul>
             <p className="mt-3">
-              This data is anonymous and cannot be used to identify you
-              personally.
+              None of it is tied to a name, an email address or an account, so
+              I can't tell who you are from it.
             </p>
           </section>
 
@@ -75,8 +75,8 @@ export function PrivacyPolicy() {
               Local Storage
             </h2>
             <p className="mb-3">
-              We use your browser's localStorage to store preferences locally.
-              This data never leaves your device and is not sent to any server.
+              The site keeps three things in your browser's localStorage. They
+              stay on your device; the site sends none of them to a server.
             </p>
             <ul className="list-disc list-inside space-y-1 ml-4">
               <li>
@@ -100,8 +100,8 @@ export function PrivacyPolicy() {
               No Account Required
             </h2>
             <p>
-              Good Gradients does not require an account. We do not collect
-              email addresses, passwords, or any other personal information.
+              You don't need an account. I don't collect email addresses,
+              passwords or any other personal information.
             </p>
           </section>
 
@@ -109,7 +109,7 @@ export function PrivacyPolicy() {
             <h2 className="text-lg font-medium text-foreground mb-3">
               Third-Party Services
             </h2>
-            <p>This site is hosted on GitHub Pages. We use:</p>
+            <p>I use two outside services:</p>
             <ul className="list-disc list-inside space-y-1 ml-4 mt-2">
               <li>
                 <strong className="text-foreground">GitHub Pages</strong> for
@@ -127,24 +127,22 @@ export function PrivacyPolicy() {
               Accessibility Disclaimer
             </h2>
             <p className="mb-3">
-              Good Gradients provides WCAG contrast ratio estimates as a
-              convenience feature. These calculations are based on the average
-              color of gradient backgrounds and are provided for informational
-              purposes only.
+              Good Gradients shows WCAG contrast ratios as estimates. It works
+              them out from the average color of the gradient, and they are for
+              information only.
             </p>
             <p className="mb-3">
-              <strong className="text-foreground">Important:</strong> Due to
-              the nature of gradients (color variations, angles, color stops),
-              actual contrast ratios will vary across different areas of the
-              gradient. The values displayed are approximations and should not
-              be relied upon for accessibility compliance.
+              <strong className="text-foreground">Important:</strong> A
+              gradient changes color from one point to the next, so the real
+              contrast ratio differs across it. The numbers shown are
+              approximations. Don't rely on them for accessibility compliance.
             </p>
             <p>
-              We make no warranties or guarantees regarding the accuracy of
-              accessibility calculations. You are solely responsible for
-              verifying that your designs meet applicable accessibility
-              standards. Good Gradients and its contributors shall not be held
-              liable for any claims arising from the use of these estimates.
+              I make no warranty or guarantee that the accessibility
+              calculations are accurate. You are responsible for checking that
+              your designs meet the accessibility standards that apply to you.
+              Neither I nor the project's contributors are liable for claims
+              that arise from using these estimates.
             </p>
           </section>
 
@@ -153,8 +151,7 @@ export function PrivacyPolicy() {
               Open Source
             </h2>
             <p>
-              Good Gradients is open source. You can review the entire codebase
-              on{" "}
+              Good Gradients is open source. You can read all of the code on{" "}
               <a
                 href="https://github.com/Appleby-Web-Services/goodgradients"
                 target="_blank"
