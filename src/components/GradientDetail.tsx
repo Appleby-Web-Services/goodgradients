@@ -53,6 +53,11 @@ import {
   tailwindAnimationClasses,
 } from "@/lib/tailwind-export";
 import { parseAnimationStyle } from "@/lib/animation-style";
+import {
+  animationPropertyAtSpeed,
+  kotlinGradient,
+  swiftUIGradient,
+} from "@/lib/native-export";
 import { GRADIENT_TYPES } from "@/lib/options";
 import { useColorSpelling } from "@/hooks/useLocale";
 import { trackEvent } from "@/lib/analytics";
@@ -238,11 +243,21 @@ export function GradientDetail({
   const formattedGradient = convertGradientColors(displayGradient, colorFormat);
   const formattedColors = colors.map((c) => convertColor(c, colorFormat));
 
+  /* The selected animation's declarations at the chosen speed. */
+  const animationProperty = selectedAnimation
+    ? animationPropertyAtSpeed(selectedAnimation.property, animationSpeed)
+    : "";
+
   // Generate export code based on preview mode
   const generateCSSCode = () => {
-    const animProps = selectedAnimation
-      ? `\n  ${selectedAnimation.property}`
-      : "";
+    /* One declaration per line, at the speed the preview is playing. */
+    const animDecls = animationProperty
+      .split(";")
+      .map((d) => d.trim())
+      .filter(Boolean)
+      .map((d) => `${d};`);
+    const animProps = animDecls.map((d) => `\n  ${d}`).join("");
+    const animPropsFlat = animDecls.map((d) => `\n${d}`).join("");
     const keyframes = selectedAnimation
       ? `${selectedAnimation.keyframes}\n\n`
       : "";
@@ -256,7 +271,7 @@ border: none;
 padding: 0.75rem 1.5rem;
 border-radius: 0.5rem;
 font-weight: 600;
-cursor: pointer;${animProps}`,
+cursor: pointer;${animPropsFlat}`,
           full: `${keyframes}.button.gradient {
   background: ${formattedGradient};
   color: ${activeTextColor};
@@ -281,7 +296,7 @@ color: ${activeTextColor};
 padding: 0.25rem 0.75rem;
 border-radius: 9999px;
 font-size: 0.875rem;
-font-weight: 500;${animProps}`,
+font-weight: 500;${animPropsFlat}`,
           full: `${keyframes}.gradient-badge {
   display: inline-block;
   background: ${formattedGradient};
@@ -298,7 +313,7 @@ font-weight: 500;${animProps}`,
           simple: `background: ${formattedGradient};
 -webkit-background-clip: text;
 -webkit-text-fill-color: transparent;
-background-clip: text;${animProps}`,
+background-clip: text;${animPropsFlat}`,
           full: `${keyframes}.gradient-text {
   background: ${formattedGradient};
   -webkit-background-clip: text;
@@ -310,7 +325,7 @@ background-clip: text;${animProps}`,
       case "background":
       default:
         return {
-          simple: `background: ${formattedGradient};${animProps}`,
+          simple: `background: ${formattedGradient};${animPropsFlat}`,
           full: `${keyframes}.gradient-bg {
   background: ${formattedGradient};${animProps}
 }`,
@@ -334,7 +349,7 @@ background-clip: text;${animProps}`,
        preview. The keyframes cannot be expressed as a class, so they follow
        the markup as a <style> block. */
     const animationClasses = selectedAnimation
-      ? tailwindAnimationClasses(selectedAnimation.property)
+      ? tailwindAnimationClasses(animationProperty)
       : "";
     const gradientClasses = [
       tailwindGradientClasses(gradientDef, colorFormat),
@@ -371,29 +386,14 @@ background-clip: text;${animProps}`,
     }
   })();
 
-  // SwiftUI code
-  const swiftUICode = `LinearGradient(
-  gradient: Gradient(colors: [
-    ${formattedColors.map((c) => `Color(hex: "${c}")`).join(",\n    ")}
-  ]),
-  startPoint: .topLeading,
-  endPoint: .bottomTrailing
-)`;
-
-  // Kotlin/Jetpack Compose code
-  const kotlinCode = `Brush.linearGradient(
-  colors = listOf(
-    ${formattedColors.map((c) => `Color(0xFF${c.replace("#", "").toUpperCase()})`).join(",\n    ")}
-  ),
-  start = Offset(0f, 0f),
-  end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
-)`;
+  const swiftUICode = swiftUIGradient(gradientDef);
+  const kotlinCode = kotlinGradient(gradientDef);
 
   // AI Agent description
   const aiAgentCode = `A ${gradientDef.type} gradient with the following colors:
 ${formattedColors.map((c, i) => `- ${c} at ${gradientDef.stops[i]?.position ?? i * 100}%`).join("\n")}
 ${gradientDef.type === "linear" || gradientDef.type === "conic" ? `Angle: ${gradientDef.angle}°` : "Radiates from center"}
-${selectedAnimation ? `Animation: ${selectedAnimation.name} - ${selectedAnimation.description}` : ""}`.trim();
+${selectedAnimation ? `Animation: ${selectedAnimation.name} (${selectedAnimation.description.toLowerCase()}), one loop every ${animationSpeed / 1000}s` : ""}`.trim();
 
   const title = gradientName ?? "Custom Gradient";
   /* "border" is a gallery-only mode; in here it previews as a background. */
@@ -528,7 +528,8 @@ ${selectedAnimation ? `Animation: ${selectedAnimation.name} - ${selectedAnimatio
           data-testid="fullscreen-css"
           onClick={(e) => {
             e.stopPropagation();
-            handleCopy(cssCode, "css");
+            /* Animated, the declarations need their keyframes to work. */
+            handleCopy(selectedAnimation ? fullCSSCode : cssCode, "css");
           }}
           className="max-w-[min(92vw,70ch)] rounded-md bg-background px-3 py-2 text-left text-xs leading-relaxed text-foreground"
           aria-label="Copy this gradient's CSS"
@@ -553,11 +554,11 @@ ${selectedAnimation ? `Animation: ${selectedAnimation.name} - ${selectedAnimatio
           className="content-start"
           hideCloseButton
           skipAnimation={skipAnimation}
-        >
           /* Escape leaves the fullscreen preview first, then the modal. */
           onEscapeKeyDown={(e) => {
             if (isFullscreen) e.preventDefault();
           }}
+        >
           {/* The gradient gets the top third of the modal to itself. */}
           <div
             data-testid="detail-preview"

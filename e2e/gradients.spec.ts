@@ -531,6 +531,39 @@ test.describe("GoodGradients - Keyboard Shortcuts", () => {
   });
 });
 
+test.describe("GoodGradients - Export code", () => {
+  test("SwiftUI and Kotlin follow the type, and never the colour format", async ({
+    page,
+  }) => {
+    await page.goto("/?g=667eea-764ba2&type=radial&cf=rgb");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    const code = dialog.locator("pre");
+
+    await dialog.getByRole("button", { name: "SwiftUI", exact: true }).click();
+    await expect(code).toContainText("RadialGradient(");
+    await expect(code).not.toContainText("rgb(");
+
+    await dialog.getByRole("button", { name: "Kotlin", exact: true }).click();
+    await expect(code).toContainText("Brush.radialGradient(");
+    await expect(code).toContainText("Color(0xFF667EEA)");
+    await expect(code).not.toContainText("RGB(");
+  });
+
+  test("copied animation code runs at the speed the preview does", async ({
+    page,
+  }) => {
+    // Breathe's preset duration is 6s; the preview plays at the 3s default.
+    await page.goto("/?g=667eea-764ba2&a=breathe-move");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    const code = dialog.locator("pre");
+    await expect(code).toContainText("animation: gradient-breathe-move 3s");
+    await dialog.getByRole("button", { name: "Tailwind", exact: true }).click();
+    await expect(code).toContainText("animate-[gradient-breathe-move_3s_");
+  });
+});
+
 // Filter Bar Tests
 test.describe("GoodGradients - Filter Bar", () => {
   test.beforeEach(async ({ page }) => {
