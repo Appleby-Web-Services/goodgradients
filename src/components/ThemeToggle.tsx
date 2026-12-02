@@ -13,16 +13,7 @@ export function ThemeToggle() {
     <button
       onClick={toggleTheme}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className={[
-        "fixed bottom-4 right-4 z-50",
-        "w-10 h-10 rounded-full",
-        "flex items-center justify-center",
-        "backdrop-blur-sm",
-        "transition-all duration-200",
-        isDark
-          ? "bg-white/10 hover:bg-white/20 text-white/70 hover:text-white"
-          : "bg-black/5 hover:bg-black/10 text-neutral-500 hover:text-neutral-900",
-      ].join(" ")}
+      className="fixed bottom-4 right-4 z-40 flex h-10 w-10 items-center justify-center rounded-md border border-border bg-background text-foreground transition-colors hover:bg-muted"
     >
       {isDark ? <SunIcon /> : <MoonIcon />}
     </button>
@@ -33,8 +24,8 @@ function SunIcon() {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="18"
-      height="18"
+      width="16"
+      height="16"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -60,8 +51,8 @@ function MoonIcon() {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="18"
-      height="18"
+      width="16"
+      height="16"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

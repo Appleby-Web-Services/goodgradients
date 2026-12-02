@@ -15,7 +15,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-black/60 backdrop-blur-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-50 bg-black/75 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       className,
     )}
     {...props}
@@ -40,11 +40,9 @@ const DialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         // Mobile: Full screen
-        "fixed inset-0 z-50 grid w-full bg-card text-card-foreground overflow-y-auto",
+        "fixed inset-0 z-50 grid w-full bg-card text-card-foreground overflow-y-auto overflow-x-hidden",
         // Desktop: Centered modal
-        "sm:inset-auto sm:left-[50%] sm:top-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:max-w-4xl sm:max-h-[90vh] sm:border sm:border-border/50 sm:rounded-2xl sm:shadow-2xl",
-        // Spacing
-        "gap-4 p-4 sm:p-6",
+        "sm:inset-auto sm:left-[50%] sm:top-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:max-w-5xl sm:w-[calc(100vw-3rem)] sm:max-h-[92vh] sm:border sm:border-border sm:rounded-2xl",
         // Animation
         !skipAnimation &&
           "duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 sm:data-[state=open]:slide-in-from-bottom-2 sm:data-[state=closed]:slide-out-to-bottom-2",
@@ -54,7 +52,7 @@ const DialogContent = React.forwardRef<
     >
       {children}
       {!hideCloseButton && (
-        <DialogPrimitive.Close className="absolute right-3 top-3 p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+        <DialogPrimitive.Close className="absolute right-3 top-3 p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors">
           <X className="h-4 w-4" />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
@@ -85,7 +83,7 @@ const DialogTitle = React.forwardRef<
   <DialogPrimitive.Title
     ref={ref}
     className={cn(
-      "text-lg font-semibold leading-none tracking-tight text-card-foreground",
+      "font-medium text-card-foreground",
       className,
     )}
     {...props}

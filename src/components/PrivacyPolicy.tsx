@@ -14,21 +14,21 @@ export function PrivacyPolicy() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-300">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-3xl mx-auto px-4 py-12">
         <a
           href="/"
-          className="inline-flex items-center gap-1 text-sm text-neutral-400 hover:text-white transition-colors mb-8"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors mb-8"
         >
           <ChevronLeft className="w-4 h-4" />
           Back to Good Gradients
         </a>
 
-        <h1 className="text-3xl font-bold text-white mb-8">Privacy Policy</h1>
+        <h1 className="text-3xl font-medium text-foreground mb-8">Privacy Policy</h1>
 
         <div className="space-y-6 text-sm leading-relaxed">
           <section>
-            <h2 className="text-lg font-semibold text-white mb-3">Overview</h2>
+            <h2 className="text-lg font-medium text-foreground mb-3">Overview</h2>
             <p>
               Good Gradients is a free, open-source CSS gradient generator. We
               respect your privacy and are committed to transparency about our
@@ -37,16 +37,16 @@ export function PrivacyPolicy() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-white mb-3">
+            <h2 className="text-lg font-medium text-foreground mb-3">
               Data We Collect
             </h2>
             <p className="mb-3">
-              <strong className="text-neutral-200">Analytics:</strong> We use{" "}
+              <strong className="text-foreground">Analytics:</strong> We use{" "}
               <a
                 href="https://posthog.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-blue-400 hover:text-blue-300"
+                className="text-foreground underline underline-offset-2 hover:no-underline"
               >
                 PostHog
               </a>{" "}
@@ -67,7 +67,7 @@ export function PrivacyPolicy() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-white mb-3">
+            <h2 className="text-lg font-medium text-foreground mb-3">
               Local Storage
             </h2>
             <p className="mb-3">
@@ -76,19 +76,23 @@ export function PrivacyPolicy() {
             </p>
             <ul className="list-disc list-inside space-y-1 ml-4">
               <li>
-                <strong className="text-neutral-200">Favorites:</strong> Your
+                <strong className="text-foreground">Favorites:</strong> Your
                 saved gradient selections
               </li>
               <li>
-                <strong className="text-neutral-200">Splash screen:</strong> A
-                timestamp to avoid showing the intro animation more than once
-                per 24-hour period
+                <strong className="text-foreground">Theme:</strong> Whether you
+                picked light or dark
+              </li>
+              <li>
+                <strong className="text-foreground">Last gradient:</strong> The
+                colors of the last gradient you opened, which tint the full
+                stop in the logo
               </li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-white mb-3">
+            <h2 className="text-lg font-medium text-foreground mb-3">
               No Account Required
             </h2>
             <p>
@@ -98,24 +102,24 @@ export function PrivacyPolicy() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-white mb-3">
+            <h2 className="text-lg font-medium text-foreground mb-3">
               Third-Party Services
             </h2>
             <p>This site is hosted on GitHub Pages. We use:</p>
             <ul className="list-disc list-inside space-y-1 ml-4 mt-2">
               <li>
-                <strong className="text-neutral-200">GitHub Pages</strong> for
+                <strong className="text-foreground">GitHub Pages</strong> for
                 hosting
               </li>
               <li>
-                <strong className="text-neutral-200">PostHog</strong> for
+                <strong className="text-foreground">PostHog</strong> for
                 anonymous analytics
               </li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-white mb-3">
+            <h2 className="text-lg font-medium text-foreground mb-3">
               Accessibility Disclaimer
             </h2>
             <p className="mb-3">
@@ -125,7 +129,7 @@ export function PrivacyPolicy() {
               purposes only.
             </p>
             <p className="mb-3">
-              <strong className="text-neutral-200">Important:</strong> Due to
+              <strong className="text-foreground">Important:</strong> Due to
               the nature of gradients (color variations, angles, color stops),
               actual contrast ratios will vary across different areas of the
               gradient. The values displayed are approximations and should not
@@ -141,7 +145,7 @@ export function PrivacyPolicy() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-white mb-3">
+            <h2 className="text-lg font-medium text-foreground mb-3">
               Open Source
             </h2>
             <p>
@@ -151,7 +155,7 @@ export function PrivacyPolicy() {
                 href="https://github.com/Appleby-Web-Services/goodgradients"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-blue-400 hover:text-blue-300"
+                className="text-foreground underline underline-offset-2 hover:no-underline"
               >
                 GitHub
               </a>
@@ -160,14 +164,14 @@ export function PrivacyPolicy() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-white mb-3">Contact</h2>
+            <h2 className="text-lg font-medium text-foreground mb-3">Contact</h2>
             <p>
               Questions about this policy? Open an issue on{" "}
               <a
                 href="https://github.com/Appleby-Web-Services/goodgradients/issues"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-blue-400 hover:text-blue-300"
+                className="text-foreground underline underline-offset-2 hover:no-underline"
               >
                 GitHub
               </a>
@@ -175,8 +179,8 @@ export function PrivacyPolicy() {
             </p>
           </section>
 
-          <section className="pt-4 border-t border-neutral-800">
-            <p className="text-neutral-500 text-xs">
+          <section className="pt-4 border-t border-border">
+            <p className="text-muted-foreground text-xs">
               Last updated: January 2026
             </p>
           </section>
