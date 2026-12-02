@@ -57,6 +57,10 @@ export function PrivacyPolicy() {
               <li>
                 Features used (e.g., copying gradients, applying animations)
               </li>
+              <li>
+                What you type in the search box (the first 64 characters, sent
+                once you stop typing)
+              </li>
               <li>General browser and device information</li>
               <li>Approximate geographic region</li>
             </ul>
@@ -181,7 +185,7 @@ export function PrivacyPolicy() {
 
           <section className="pt-4 border-t border-border">
             <p className="text-muted-foreground text-xs">
-              Last updated: January 2026
+              Last updated: December 2026
             </p>
           </section>
         </div>
