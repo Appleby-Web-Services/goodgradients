@@ -696,27 +696,32 @@ ${selectedAnimation ? `Animation: ${selectedAnimation.name} (${selectedAnimation
                     </PopoverContent>
                   </Popover>
                 </div>
-                <div className="relative rounded-lg bg-muted">
+                {/* The button has its own row under the code. Sitting on top
+                    of the code, it covered the last lines as they scrolled. */}
+                <div className="rounded-lg bg-muted" data-testid="code-block">
                   <pre
                     tabIndex={0}
+                    data-testid="code-output"
                     aria-label={`${TAB_LABELS[codeTab]} code`}
-                    className="max-h-44 min-h-24 overflow-auto whitespace-pre-wrap break-words p-3 pb-14 text-xs leading-relaxed text-foreground"
+                    className="max-h-44 min-h-20 overflow-auto whitespace-pre-wrap break-words p-3 text-xs leading-relaxed text-foreground"
                   >
                     {code}
                   </pre>
-                  <Button
-                    size="sm"
-                    className="absolute bottom-2.5 right-2.5 gap-2"
-                    onClick={() => handleCopy(code, codeTab)}
-                    aria-label="Copy code"
-                  >
-                    {copiedId === codeTab ? (
-                      <Check className="h-3.5 w-3.5" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                    <span>Copy Code</span>
-                  </Button>
+                  <div className="flex justify-end border-t border-border px-2.5 py-2">
+                    <Button
+                      size="sm"
+                      className="gap-2"
+                      onClick={() => handleCopy(code, codeTab)}
+                      aria-label="Copy code"
+                    >
+                      {copiedId === codeTab ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      <span>Copy Code</span>
+                    </Button>
+                  </div>
                 </div>
               </div>
 
