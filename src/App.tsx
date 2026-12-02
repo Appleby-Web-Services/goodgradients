@@ -28,6 +28,7 @@ import {
   getAdjacentPreset,
   getGradientName,
 } from "./lib/gallery";
+import { gradients } from "./data/gradients";
 import type { GradientPreset } from "./types";
 
 /*
@@ -61,8 +62,8 @@ function Gallery() {
 
   const selectPreset = useCallback(
     (gradient: GradientPreset) => {
-      setActivePresetId(gradient.id);
       rememberOpener();
+      setActivePresetId(gradient.id);
       actions.selectPreset(gradient);
     },
     [actions],
@@ -129,11 +130,11 @@ function Gallery() {
     onToggleAnimation: isModalOpen ? actions.toggleAnimating : undefined,
   });
 
-  // Handle gradient selection from gallery
   useEffect(() => {
     if (!isModalOpen) restoreOpenerFocus();
   }, [isModalOpen]);
 
+  // Handle gradient selection from gallery
   const handleSelectGradient = selectPreset;
 
   // Handle share - returns the shareable URL
@@ -197,7 +198,9 @@ function Gallery() {
         The document's only h1. The wordmark cannot be it: the header renders
         at two breakpoints, so marking it up as a heading produces two.
       */}
-      <h1 className="sr-only">GoodGradients</h1>
+      <h1 className="sr-only">
+        GoodGradients: {gradients.length} CSS gradients to animate and copy
+      </h1>
 
       <main className="px-1 pb-1 sm:px-1.5">
         <ErrorBoundary>

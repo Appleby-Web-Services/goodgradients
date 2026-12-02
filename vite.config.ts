@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
+import { sitemapXml } from './scripts/site-urls';
 
 /*
   Emit dist/privacy/index.html: the built index.html with its own title and
@@ -16,6 +17,8 @@ import path from 'path';
   policy from the pathname as before.
 */
 const PRIVACY_TITLE = 'Privacy Policy - Good Gradients';
+const PRIVACY_DESCRIPTION =
+  'What Good Gradients collects: anonymous usage analytics through PostHog, and favorites and theme kept in your own browser. No account, no ads.';
 function privacyPage(): Plugin {
   return {
     name: 'emit-privacy-page',
@@ -32,6 +35,26 @@ function privacyPage(): Plugin {
           /<link rel="canonical" href="[^"]*"\s*\/?>/,
           '<link rel="canonical" href="https://goodgradients.com/privacy/" />',
         ],
+        [
+          /(<meta\s+name="description"\s+content=")[^"]*"/,
+          `$1${PRIVACY_DESCRIPTION}"`,
+        ],
+        [
+          /(<meta property="og:url" content=")[^"]*"/,
+          '$1https://goodgradients.com/privacy/"',
+        ],
+        [/(<meta\s+property="og:title"\s+content=")[^"]*"/, `$1${PRIVACY_TITLE}"`],
+        [/(<meta\s+name="twitter:title"\s+content=")[^"]*"/, `$1${PRIVACY_TITLE}"`],
+        [
+          /(<meta\s+property="og:description"\s+content=")[^"]*"/,
+          `$1${PRIVACY_DESCRIPTION}"`,
+        ],
+        [
+          /(<meta\s+name="twitter:description"\s+content=")[^"]*"/,
+          `$1${PRIVACY_DESCRIPTION}"`,
+        ],
+        /* The structured data describes the gallery, not this page. */
+        [/\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/, ''],
       ];
       let html = index.source;
       for (const [pattern, replacement] of replacements) {
@@ -49,11 +72,31 @@ function privacyPage(): Plugin {
   };
 }
 
+/*
+  Emit dist/sitemap.xml with today's date as each page's lastmod. A build is a
+  deploy here, so the build date is the date the pages last changed. The file
+  used to be hand-edited in public/ and its dates went stale.
+*/
+function sitemap(): Plugin {
+  return {
+    name: 'emit-sitemap',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sitemap.xml',
+        source: sitemapXml(new Date().toISOString().slice(0, 10)),
+      });
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     privacyPage(),
+    sitemap(),
     visualizer({
       filename: 'bundle-stats.html',
       open: false,
