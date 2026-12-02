@@ -1,4 +1,4 @@
-import { useCallback, useState, lazy, Suspense } from "react";
+import { useCallback, useEffect, useState, lazy, Suspense } from "react";
 import { toast, useToastRegister } from "./components/Toast";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
@@ -6,7 +6,6 @@ import { GradientGallery } from "./components/GradientGallery";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { GitHubCorner } from "./components/GitHubCorner";
 import { ThemeToggle } from "./components/ThemeToggle";
-import { SplashScreen } from "./components/SplashScreen";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PrivacyPolicy } from "./components/PrivacyPolicy";
 import { AnimationStyles } from "./components/AnimationStyles";
@@ -20,6 +19,7 @@ const GradientDetail = lazy(() =>
 import { useAppState } from "./hooks/useAppState";
 import { useKeyboard } from "./hooks/useKeyboard";
 import { trackEvent } from "./lib/analytics";
+import { rememberGradient } from "./lib/last-gradient";
 import { decodeGradient, gradientToCSS } from "./lib/gradient-url";
 import {
   filterGradients,
@@ -27,30 +27,6 @@ import {
   getGradientName,
 } from "./lib/gallery";
 import type { GradientPreset } from "./types";
-
-// Check if splash was shown within the last 24 hours
-const SPLASH_STORAGE_KEY = "goodgradients-splash-seen";
-const SPLASH_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24 hours
-
-function shouldShowSplash(): boolean {
-  try {
-    const lastSeen = localStorage.getItem(SPLASH_STORAGE_KEY);
-    if (!lastSeen) return true;
-    const timestamp = parseInt(lastSeen, 10);
-    if (isNaN(timestamp)) return true;
-    return Date.now() - timestamp > SPLASH_EXPIRY_MS;
-  } catch {
-    return true; // Show splash if localStorage unavailable
-  }
-}
-
-function markSplashSeen(): void {
-  try {
-    localStorage.setItem(SPLASH_STORAGE_KEY, Date.now().toString());
-  } catch {
-    // Ignore localStorage errors
-  }
-}
 
 /*
   Routing sits in its own component so that the early return happens somewhere
@@ -71,7 +47,6 @@ export default function App() {
 }
 
 function Gallery() {
-  const [showSplash, setShowSplash] = useState(shouldShowSplash);
   const { state, favorites, actions } = useAppState();
 
   // Register toast function
@@ -104,6 +79,7 @@ function Gallery() {
         colors: state.colors,
         tags: state.tags,
         favorites,
+        sort: state.sort,
       }),
       current,
       step,
@@ -112,6 +88,11 @@ function Gallery() {
     if (next) selectPreset(next);
   };
   const isModalOpen = state.selectedGradient !== null;
+
+  /* The wordmark's full stop wears the last gradient opened. */
+  useEffect(() => {
+    if (state.selectedGradient) rememberGradient(state.selectedGradient);
+  }, [state.selectedGradient]);
 
   // Set up keyboard shortcuts
   useKeyboard({
@@ -181,29 +162,21 @@ function Gallery() {
     <div className="min-h-screen bg-background text-foreground">
       {/* Global animation keyframes - inject once to avoid interruption on re-renders */}
       <AnimationStyles />
-      {showSplash && (
-        <SplashScreen
-          onComplete={() => {
-            markSplashSeen();
-            setShowSplash(false);
-          }}
-          minDuration={1200}
-        />
-      )}
       <Header
         colors={state.colors}
         tags={state.tags}
+        sort={state.sort}
         gradientType={state.gradientType}
         previewMode={state.previewMode}
         colorFormat={state.colorFormat}
         selectedAnimationId={state.selectedAnimationId}
         animationSpeed={state.animationSpeed}
         showFavoritesOnly={state.category === "Favorites"}
-        onColorsChange={actions.setColors}
         onToggleColor={actions.toggleColor}
         searchQuery={state.searchQuery}
         onSearchChange={actions.setSearchQuery}
         onToggleTag={actions.toggleTag}
+        onSortChange={actions.setSort}
         onGradientTypeChange={actions.setGradientType}
         onPreviewModeChange={actions.setPreviewMode}
         onColorFormatChange={actions.setColorFormat}
@@ -216,19 +189,18 @@ function Gallery() {
 
       {/*
         The document's only h1. The wordmark cannot be it: the header renders
-        at two breakpoints, so marking it up as a heading produces two. The
-        splash screen used to carry an h1 and then unmounted, leaving the page
-        with no level-one heading and its first heading at level 2.
+        at two breakpoints, so marking it up as a heading produces two.
       */}
       <h1 className="sr-only">GoodGradients</h1>
 
-      <main className="max-w-[1400px] mx-auto px-6 py-12">
+      <main className="px-1 pb-1 sm:px-1.5">
         <ErrorBoundary>
           <GradientGallery
             category={state.category}
             searchQuery={state.searchQuery}
             colors={state.colors}
             tags={state.tags}
+            sort={state.sort}
             gradientType={state.gradientType}
             previewMode={state.previewMode}
             colorFormat={state.colorFormat}
@@ -281,6 +253,7 @@ function Gallery() {
               onColorFormatChange={actions.setColorFormat}
               onPreviewModeChange={actions.setPreviewMode}
               onShare={handleShare}
+              onStep={stepGradient}
             />
           </Suspense>
         </ErrorBoundary>
