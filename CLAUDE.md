@@ -17,6 +17,9 @@ Good Gradients is a production-quality CSS gradient & animation tool for fronten
 ### State Model
 Shareable state is encoded in URL query parameters (`src/lib/state.ts`,
 `src/lib/gradient-url.ts`). Only non-default values are written.
+- An open gradient is one history entry: opening pushes, every change inside
+  the modal replaces, closing goes back to the gallery entry (`useAppState.ts`)
+- Unknown `c` and `tags` values are dropped on load
 - `g`: Selected gradient's colors, dash-separated hex (`667eea-764ba2`)
 - `type`, `angle`, `stops`: Selected gradient's type, angle and stop positions
 - `a`: Animation ID
@@ -89,6 +92,7 @@ src/
 ├── main.tsx                 # Entry point
 └── index.css                # Design tokens, swatch and control styles, animations
 scripts/generate-brand-assets.ts  # `bun run brand`: favicon, PWA icons, og-image
+scripts/generate-marketing.ts     # `bun run marketing`: launch images and screen capture, into marketing/
 scripts/site-urls.ts              # The indexable pages; feeds sitemap.xml and IndexNow
 scripts/indexnow.ts               # `bun run indexnow`
 ```
@@ -160,6 +164,7 @@ bun run test:e2e     # Playwright E2E + accessibility
 bun run test:e2e:ui  # Playwright with UI
 bun run verify       # lint + unit tests + build + a11y/perf audits (tools/)
 bun run brand        # Regenerate favicon (svg, png, ico), PWA icons and og-image from the data
+bun run marketing    # Regenerate marketing/ (Instagram stills, social.mp4, social.gif); build first, needs ffmpeg
 bun run indexnow     # Submit the sitemap URLs to IndexNow (run after a deploy)
 bun run deploy       # Manual deploy to GitHub Pages (CI normally does this)
 ```
