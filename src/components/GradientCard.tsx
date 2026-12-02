@@ -4,9 +4,6 @@ import { Copy, Check } from "./icons";
 import { trackEvent } from "@/lib/analytics";
 import { HeartButton } from "./HeartButton";
 import { applyAnimationSpeed } from "./AnimationSpeedSlider";
-import { Button } from "./ui/button";
-import { Badge } from "./ui/badge";
-import { cn } from "@/lib/utils";
 import { transformGradient } from "@/lib/gradient";
 import { getAnimationById } from "@/data/animations";
 import { getGradientAverageColor, getBestTextColor } from "@/lib/contrast";
@@ -112,7 +109,7 @@ export const GradientCard = memo(function GradientCard({
         return (
           <div className="flex items-center justify-center h-full">
             <div
-              className="px-6 py-2.5 rounded-lg font-medium text-sm shadow-lg"
+              className="px-5 py-2 rounded-md font-medium text-xs"
               style={{
                 background: displayGradient,
                 color: textColor,
@@ -127,7 +124,7 @@ export const GradientCard = memo(function GradientCard({
         return (
           <div className="flex items-center justify-center h-full">
             <span
-              className="text-3xl font-bold"
+              className="text-2xl font-medium"
               style={{
                 background: displayGradient,
                 WebkitBackgroundClip: "text",
@@ -172,8 +169,8 @@ export const GradientCard = memo(function GradientCard({
               className="relative rounded-xl p-[3px]"
               style={{ background: displayGradient, ...animationStyle }}
             >
-              <div className="bg-neutral-900 rounded-[9px] px-6 py-3">
-                <span className="text-white text-sm font-medium">Card</span>
+              <div className="bg-card rounded-[3px] px-6 py-3">
+                <span className="text-foreground text-xs font-medium">Card</span>
               </div>
             </div>
           </div>
@@ -184,98 +181,69 @@ export const GradientCard = memo(function GradientCard({
     }
   };
 
+  const stops = gradient.colors.map((c) => c.toLowerCase()).join(" ");
+
   return (
     <article
       data-testid="gradient-card"
       tabIndex={0}
       aria-label={`${gradient.name} gradient - ${gradient.description}`}
-      className={cn(
-        "group gradient-card bg-card/50 border border-border/50 rounded-xl overflow-hidden will-change-transform",
-        "hover:scale-[1.02] hover:shadow-lg hover:border-border/80 focus:outline-none focus:ring-2 focus:ring-ring/50 transition-all duration-200 cursor-pointer",
-      )}
+      className="swatch aspect-square sm:aspect-[4/3] cursor-pointer"
       onClick={() => onSelect(gradient)}
       onKeyDown={handleKeyDown}
       onMouseEnter={preloadGradientDetail}
       onFocus={preloadGradientDetail}
     >
-      {/* Gradient Preview - landscape 16:9 aspect ratio */}
       <div
-        className="relative aspect-[16/9]"
-        style={{
-          background:
-            previewMode === "background" ? displayGradient : "hsl(var(--card))",
-          ...(previewMode === "background" ? animationStyle : {}),
-        }}
+        className="absolute inset-0"
+        style={
+          previewMode === "background"
+            ? { background: displayGradient, ...animationStyle }
+            : undefined
+        }
       >
         {renderPreviewContent()}
-        {/* Action buttons - visible on hover/focus */}
-        <div className="absolute top-2 right-2 z-10 flex gap-1">
-          {/* Quick copy button */}
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            className={cn(
-              "h-8 w-8 rounded-full bg-black/40 hover:bg-black/60 transition-all",
-              "text-white/70 hover:text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
-            )}
-            onClick={handleQuickCopy}
-            aria-label="Copy gradient CSS"
-          >
-            {copied ? (
-              <Check className="w-4 h-4 text-green-400" />
-            ) : (
-              <Copy className="w-4 h-4" />
-            )}
-          </Button>
-          {/* Favorite button */}
-          <HeartButton
-            isFavorite={isFavorite}
-            onToggle={onToggleFavorite}
-            variant="overlay"
-            ariaLabel={
-              isFavorite
-                ? `Remove ${gradient.name} from favorites`
-                : `Add ${gradient.name} to favorites`
-            }
-          />
-        </div>
       </div>
 
-      {/* Card Content - minimal: name + category badge, single row */}
-      <div className="px-4 py-3 relative card-shimmer card-shimmer-content rounded-b-xl">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-card-foreground font-semibold tracking-tight text-sm truncate">
-            {gradient.name}
-          </h2>
-          <Badge
-            variant="outline"
-            className="text-[10px] px-1.5 py-0 flex-shrink-0 font-medium tracking-wide uppercase text-muted-foreground border-border/50"
-          >
-            {gradient.category}
-          </Badge>
-        </div>
+      <div className="swatch-actions">
+        <button
+          type="button"
+          className="chip-button"
+          onClick={handleQuickCopy}
+          aria-label="Copy gradient CSS"
+        >
+          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+        </button>
+        <HeartButton
+          isFavorite={isFavorite}
+          onToggle={onToggleFavorite}
+          ariaLabel={
+            isFavorite
+              ? `Remove ${gradient.name} from favorites`
+              : `Add ${gradient.name} to favorites`
+          }
+        />
+      </div>
+
+      {/* The label: name and stops on a strip of the page surface. */}
+      <div className="swatch-label">
+        <h2 className="truncate text-xs font-medium leading-tight">
+          {gradient.name}
+        </h2>
+        <p className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">
+          {stops}
+        </p>
       </div>
     </article>
   );
 });
 
-// Skeleton card for loading states
+// Placeholder swatch for the first frame
 export function SkeletonCard() {
   return (
     <div
       data-testid="skeleton-card"
-      className="bg-card/50 border border-border rounded-xl overflow-hidden"
-    >
-      {/* Gradient Preview Skeleton */}
-      <div className="aspect-[16/9] loading-shimmer" />
-
-      {/* Card Content Skeleton - single row: name + badge */}
-      <div className="px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="h-4 w-28 rounded loading-shimmer" />
-          <div className="h-4 w-14 rounded-full loading-shimmer" />
-        </div>
-      </div>
-    </div>
+      className="swatch aspect-square sm:aspect-[4/3]"
+    />
   );
 }
