@@ -4,21 +4,27 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![GitHub Stars](https://img.shields.io/github/stars/Appleby-Web-Services/goodgradients?style=social)](https://github.com/Appleby-Web-Services/goodgradients)
 
-A library of 381 CSS gradients, each listed once. Animate one, then copy it as CSS, Tailwind, SwiftUI or Kotlin, or as a plain description for an AI agent.
+A library of 381 CSS gradients, each listed once. Animate one, then copy it as CSS, Tailwind, SwiftUI or Kotlin, or as a plain description for an AI agent. Free, no account, works offline.
 
-**[Live Demo](https://goodgradients.com)** · **[Report Bug](https://github.com/Appleby-Web-Services/goodgradients/issues/new?template=bug_report.md)** · **[Request Feature](https://github.com/Appleby-Web-Services/goodgradients/issues/new?template=feature_request.md)** · **[Submit Gradient](https://github.com/Appleby-Web-Services/goodgradients/issues/new?template=gradient_submission.md)**
+**[goodgradients.com](https://goodgradients.com)** · **[Report a bug](https://github.com/Appleby-Web-Services/goodgradients/issues/new?template=bug_report.md)** · **[Request a feature](https://github.com/Appleby-Web-Services/goodgradients/issues/new?template=feature_request.md)** · **[Submit a gradient](https://github.com/Appleby-Web-Services/goodgradients/issues/new?template=gradient_submission.md)**
+
+[![The Good Gradients gallery: a wall of gradient swatches](public/og-image.png)](https://goodgradients.com)
+
+Open a gradient to change its type and angle, pick an animation, check text contrast and copy the code:
+
+[![A gradient open in Good Gradients, with its CSS, animation choices and contrast ratios](docs/screenshot-modal.png)](https://goodgradients.com/?g=0f172a-4f46e5-a855f7-ec4899-fcd34d)
 
 ---
 
 ## Features
 
 - **381 gradients** - One entry per distinct gradient, a hand-picked set first and the rest in hue order (A-Z is a sort option)
-- **Live Animations** - 8 animation presets (shift, wave, flow, shimmer, sway, drift, pulse, breathe)
+- **Live animations** - 8 animation presets (shift, wave, flow, shimmer, sway, drift, pulse, breathe); the copied code runs at the speed you set
 - **Multiple Export Formats**
   - CSS (vanilla)
   - Tailwind CSS (with arbitrary values)
-  - SwiftUI
-  - Kotlin/Jetpack Compose
+  - SwiftUI (linear, radial and angular, with stop positions)
+  - Kotlin/Jetpack Compose (linear, radial and sweep brushes)
   - AI Agent descriptions
   - CSV download of the current list
 - **Color Format Options** - HEX, RGB, RGBA, HSL, HSLA output
@@ -27,7 +33,7 @@ A library of 381 CSS gradients, each listed once. Animate one, then copy it as C
 - **URL Sharing** - Share any gradient configuration via URL
 - **Fullscreen Preview** - The gradient edge to edge, with its name and its CSS
 - **Keyboard Shortcuts** - `/` to search, arrow keys to step through gradients, `c` to copy, `f` to favorite
-- **PWA Support** - Install as a desktop/mobile app
+- **PWA Support** - Install as a desktop/mobile app; works offline after the first visit
 
 ## Tech Stack
 
@@ -70,6 +76,8 @@ bun run test         # Vitest unit tests
 bun run test:e2e     # Playwright E2E + accessibility tests
 bun run test:e2e:ui  # Playwright with its UI
 bun run verify       # lint + unit tests + build + a11y and perf audits
+bun run brand        # Regenerate favicon, PWA icons and og-image from the data
+bun run indexnow     # Tell IndexNow search engines the pages changed (after a deploy)
 ```
 
 ## Project Structure
@@ -114,14 +122,7 @@ src/
 
 ## Contributing
 
-We love contributions! Whether it's:
-
-- Submitting new gradients
-- Fixing bugs
-- Improving documentation
-- Suggesting features
-
-Please read our [Contributing Guide](CONTRIBUTING.md) to get started.
+New gradients, bug fixes, documentation and feature ideas are all welcome. The [Contributing Guide](CONTRIBUTING.md) covers the setup and the pull request process.
 
 ### Quick Links
 
@@ -161,9 +162,5 @@ Copyright (c) 2025 Appleby Web Services Ltd.
 ---
 
 <p align="center">
-  Made with ❤️ by <a href="https://github.com/applebya">Appleby Web Services Ltd.</a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/Appleby-Web-Services/goodgradients/stargazers">⭐ Star us on GitHub</a>
+  Made by <a href="https://github.com/applebya">Andrew Appleby</a>, Appleby Web Services Ltd.
 </p>

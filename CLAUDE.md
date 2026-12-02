@@ -33,7 +33,8 @@ The export tabs are built in `GradientDetail.tsx`:
 1. **CSS** - Property list, or a full rule with keyframes when animated
 2. **Tailwind** - Arbitrary-value classes from `src/lib/tailwind-export.ts`
    (literal `#`, spaces as `_`; unit-tested by compiling with Tailwind)
-3. **SwiftUI** and **Kotlin** (Jetpack Compose)
+3. **SwiftUI** and **Kotlin** (Jetpack Compose), from `src/lib/native-export.ts`:
+   type, angle and stops are honoured; colours always come from the hex stops
 4. **AI Agent** - Concise structured description for Claude/ChatGPT
 
 The gallery also offers a CSV download of the current list
@@ -88,6 +89,8 @@ src/
 ├── main.tsx                 # Entry point
 └── index.css                # Design tokens, swatch and control styles, animations
 scripts/generate-brand-assets.ts  # `bun run brand`: favicon, PWA icons, og-image
+scripts/site-urls.ts              # The indexable pages; feeds sitemap.xml and IndexNow
+scripts/indexnow.ts               # `bun run indexnow`
 ```
 
 ## Key User Stories
@@ -140,7 +143,7 @@ Defined in `src/index.css`. Keep to it:
 
 ## Keyboard Shortcuts
 - `/` - Focus search (desktop)
-- `Esc` - Close modal
+- `Esc` - Close the top layer: a menu or fullscreen first, then the modal
 - `c` - Copy gradient CSS (modal open)
 - `f` - Toggle favorite (modal open)
 - `←/→` - Previous / next gradient in the filtered gallery (modal open)
@@ -156,7 +159,8 @@ bun run test         # Vitest unit tests
 bun run test:e2e     # Playwright E2E + accessibility
 bun run test:e2e:ui  # Playwright with UI
 bun run verify       # lint + unit tests + build + a11y/perf audits (tools/)
-bun run brand        # Regenerate favicon, PWA icons and og-image from the data
+bun run brand        # Regenerate favicon (svg, png, ico), PWA icons and og-image from the data
+bun run indexnow     # Submit the sitemap URLs to IndexNow (run after a deploy)
 bun run deploy       # Manual deploy to GitHub Pages (CI normally does this)
 ```
 
@@ -175,5 +179,8 @@ bun run deploy       # Manual deploy to GitHub Pages (CI normally does this)
 GitHub Actions workflow in `.github/workflows/deploy.yml`:
 - On push to main: lint, unit tests and Playwright must pass, then build and
   deploy to GitHub Pages
-- The build emits `privacy/index.html` so `/privacy/` is a real 200 page
+- The build emits `privacy/index.html` so `/privacy/` is a real 200 page, and
+  `sitemap.xml` from `scripts/site-urls.ts` with the build date as `lastmod`
+- `public/404.html` is a static not-found page; the app has no SPA redirect
+- After a deploy an optional job runs `bun run indexnow`
 - `uptime.yml` checks the live site daily
