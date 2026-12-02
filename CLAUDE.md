@@ -24,6 +24,7 @@ Shareable state is encoded in URL query parameters (`src/lib/state.ts`,
 - `q`: Search query
 - `colors`, `tags`: Gallery filters (comma-separated)
 - `t`: Gallery preview gradient type (linear/radial/conic)
+- `s`: Gallery order (`az`; the default, best first, is not written)
 - `cf`: Color format, `pm`: Preview mode
 - `utm_*` parameters are not state but are preserved across URL rewrites
 
@@ -44,26 +45,31 @@ nothing imports.
 src/
 ├── components/
 │   ├── ui/                  # Minimal shadcn/ui components
-│   │   └── badge, button, dialog, popover, sheet, tooltip
-│   ├── Header.tsx           # Logo, search, FilterBar (desktop) / MobileFilterSheet
-│   ├── FilterBar.tsx        # Desktop search and filters
+│   │   └── button, dialog, popover, sheet
+│   ├── Header.tsx           # Wordmark, search, FilterBar (desktop) / MobileFilterSheet
+│   ├── Wordmark.tsx         # Molle wordmark; its full stop is the last gradient opened
+│   ├── FilterBar.tsx        # Desktop search, hue dots, tags, sort, display menu
+│   ├── HueDots.tsx, Choice.tsx  # Colour filter dots; segmented option row
 │   ├── MobileFilterSheet.tsx
 │   ├── Footer.tsx           # Resource links and attribution
-│   ├── GradientCard.tsx     # Gallery card with actions
-│   ├── GradientGallery.tsx  # Virtualized grid, CSV download
-│   ├── GradientDetail.tsx   # Modal: previews, settings, animation, export tabs
-│   ├── AnimationPicker.tsx, AnimationSpeedSlider.tsx, AnimationStyles.tsx
+│   ├── GradientCard.tsx     # Swatch: gradient, slide-up label, copy and favorite
+│   ├── GradientGallery.tsx  # Virtualized swatch wall, empty state, CSV download
+│   ├── GradientDetail.tsx   # Modal: preview, code, animation; settings and contrast aside
+│   ├── AnimationPicker.tsx, AnimationGrid.tsx, AnimationSpeedSlider.tsx, AnimationStyles.tsx
 │   ├── ShareMenu.tsx, HeartButton.tsx, Toast.tsx
 │   ├── ScrollToTop.tsx, ThemeToggle.tsx, GitHubCorner.tsx
-│   ├── SplashScreen.tsx, ErrorBoundary.tsx
+│   ├── ErrorBoundary.tsx
 │   └── PrivacyPolicy.tsx    # Rendered at /privacy/
 ├── data/
-│   ├── gradients.ts         # 560 gradient presets (381 distinct color sets)
+│   ├── gradients.ts         # 381 gradient presets, one per distinct gradient
 │   └── animations.ts        # 8 animation presets, plus "No animation"
 ├── lib/
 │   ├── state.ts             # URL state management
 │   ├── gradient-url.ts      # Gradient encode/decode/parse
-│   ├── gallery.ts           # Filtering, naming, next/previous preset
+│   ├── gallery.ts           # Filtering, naming, next/previous preset, nearest matches
+│   ├── order.ts             # Display order: hand-picked set, then hue walk; A-Z
+│   ├── last-gradient.ts     # Remembers the last gradient opened (wordmark stop)
+│   ├── options.ts, animation-style.ts
 │   ├── tailwind-export.ts   # Tailwind class generation
 │   ├── csv-export.ts        # CSV download
 │   ├── color-format.ts      # HEX/RGB/RGBA/HSL/HSLA conversion
@@ -80,7 +86,8 @@ src/
 ├── types.ts                 # TypeScript definitions
 ├── App.tsx                  # Routing (/privacy) and the gallery page
 ├── main.tsx                 # Entry point
-└── index.css                # Tailwind base + animations
+└── index.css                # Design tokens, swatch and control styles, animations
+scripts/generate-brand-assets.ts  # `bun run brand`: favicon, PWA icons, og-image
 ```
 
 ## Key User Stories
@@ -97,7 +104,7 @@ src/
 
 ## Code Quality Standards
 - Strict TypeScript with noUncheckedIndexedAccess
-- Minimal dependencies (4 Radix packages: dialog, popover, slot, tooltip)
+- Minimal dependencies (3 Radix packages: dialog, popover, slot)
 - All exports are immediately usable
 - Tailwind exports use actual color values
 - WCAG contrast information for accessibility
@@ -114,7 +121,22 @@ Animations must ONLY affect the gradient within the container, NOT the container
 - `transform` - affects container position/size
 - `filter` - affects entire element (hue-rotate, brightness, etc.)
 
-Animation previews use black & white gradients for clear visibility.
+Animation previews in the filter bar use a black & white gradient for clear
+visibility. In the modal they use the open gradient.
+
+## Design System
+Defined in `src/index.css`. Keep to it:
+- **Colour**: black, white and greys only (`--background`, `--foreground`,
+  `--card`, `--muted`, `--muted-foreground`, `--border`). No accent. The
+  gradients are the only colour; the hue dots and the wordmark's full stop
+  are gradients too. Dark is true black, light is white.
+- **Type**: IBM Plex Mono (400, 500) for everything. Molle only for the
+  wordmark. No uppercase labels.
+- **Radius**: swatches 2px, controls 3-4px, panels 6-8px. Only dots are round.
+- **On a gradient**: text and buttons sit on a solid strip of the page
+  surface (`.swatch-label`, `.chip-button`), never straight on the gradient,
+  so contrast does not depend on the colours underneath.
+- Selected state is solid ink (`aria-pressed="true"`), not a tint.
 
 ## Keyboard Shortcuts
 - `/` - Focus search (desktop)
@@ -134,12 +156,16 @@ bun run test         # Vitest unit tests
 bun run test:e2e     # Playwright E2E + accessibility
 bun run test:e2e:ui  # Playwright with UI
 bun run verify       # lint + unit tests + build + a11y/perf audits (tools/)
+bun run brand        # Regenerate favicon, PWA icons and og-image from the data
 bun run deploy       # Manual deploy to GitHub Pages (CI normally does this)
 ```
 
 ## Testing
 - Vitest: `src/lib/*.test.ts` (gradient URL codec, contrast, URL state,
-  gallery navigation, Tailwind export compiled with the real Tailwind).
+  gallery navigation, display order, Tailwind export compiled with the real
+  Tailwind) and `src/data/gradients.test.ts` (no duplicate gradients or
+  names; the count stated in index.html, the manifest and the README matches
+  the data).
 - Playwright: `e2e/gradients.spec.ts` (gallery, filters, modal, URL state,
   favorites, keyboard, virtualization, launch regressions) and
   `e2e/accessibility.spec.ts` (axe-core, keyboard, screen-reader checks).
