@@ -13,6 +13,7 @@ import {
   encodeGradientToParams,
 } from "./gradient-url";
 import { SORT_ORDERS, type SortOrder } from "./order";
+import { getAnimationById } from "@/data/animations";
 
 const DEFAULT_STATE: AppState = {
   view: "gallery",
@@ -81,7 +82,9 @@ export function parseURLState(
 
   // Animation
   const animation = searchParams.get("a");
-  if (animation) state.selectedAnimationId = animation;
+  if (animation && getAnimationById(animation)) {
+    state.selectedAnimationId = animation;
+  }
 
   // Category
   const category = searchParams.get("c");

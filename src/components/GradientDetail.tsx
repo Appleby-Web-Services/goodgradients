@@ -537,7 +537,7 @@ ${selectedAnimation ? `Animation: ${selectedAnimation.name} (${selectedAnimation
           <code className="break-words">{cssCode}</code>
         </button>
 
-        <p className="absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-background px-2 py-1 text-[11px] text-muted-foreground">
+        <p className="absolute bottom-4 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-md bg-background px-2 py-1 text-center text-[11px] text-muted-foreground">
           Click the code to copy it. Click anywhere else to close.
         </p>
       </div>,
@@ -867,7 +867,11 @@ ${selectedAnimation ? `Animation: ${selectedAnimation.name} (${selectedAnimation
                 <div className="mt-2 flex h-8 items-center gap-2 rounded-md bg-muted px-1.5">
                   <input
                     type="color"
-                    value={activeTextColor}
+                    value={
+                      /^#[0-9a-f]{6}$/i.test(activeTextColor)
+                        ? activeTextColor
+                        : (bestTextColors[0]?.color ?? "#ffffff")
+                    }
                     onChange={(e) => setCustomTextColor(e.target.value)}
                     className="h-5 w-5 cursor-pointer border-0 bg-transparent [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-sm [&::-webkit-color-swatch]:border-0"
                     aria-label="Pick a custom text color"

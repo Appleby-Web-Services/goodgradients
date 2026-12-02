@@ -54,7 +54,7 @@ export function Header(props: HeaderProps) {
       <header className="sticky top-0 z-20 bg-background px-2 pb-2 pt-2.5">
         <div className="flex h-9 items-center gap-1">
           <MobileFilterSheet {...props} activeFilterCount={activeFilterCount} />
-          <a href="/" aria-label="Good Gradients, home">
+          <a href="/" aria-label="GoodGradients, home">
             <Wordmark className="text-[22px]" />
           </a>
         </div>
@@ -80,7 +80,7 @@ export function Header(props: HeaderProps) {
   return (
     <header className="sticky top-0 z-20 bg-background">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-2.5 pl-3 pr-14">
-        <a href="/" aria-label="Good Gradients, home">
+        <a href="/" aria-label="GoodGradients, home">
           <Wordmark className="text-[26px]" />
         </a>
         <FilterBar {...props} />
