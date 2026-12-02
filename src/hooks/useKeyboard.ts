@@ -1,7 +1,6 @@
 import { useEffect, useCallback } from 'react';
 
 interface KeyboardShortcuts {
-  onEscape?: () => void;
   onSearch?: () => void;
   onCopy?: () => void;
   onFavorite?: () => void;
@@ -20,13 +19,21 @@ export function useKeyboard(shortcuts: KeyboardShortcuts) {
         target.tagName === 'TEXTAREA' ||
         target.isContentEditable
       ) {
-        // Only handle Escape in inputs
-        if (event.key === 'Escape' && shortcuts.onEscape) {
-          target.blur();
-          shortcuts.onEscape();
-        }
+        // Escape leaves the field; every other key is typing
+        if (event.key === 'Escape') target.blur();
         return;
       }
+
+      /* Something else already handled this key. Radix dismisses its top
+         layer (a popover, then the dialog) on Escape and marks the event, so
+         Escape closes one layer at a time instead of the whole modal. */
+      if (event.defaultPrevented) return;
+
+      /* Space and Enter belong to whatever control has focus. A page-wide
+         Space shortcut must not stop a focused button from being pressed. */
+      const onControl =
+        target.closest('button, a[href], select, summary, [role="button"]') !==
+        null;
 
       // Prevent default for handled shortcuts
       const handled = (): void => {
@@ -35,12 +42,6 @@ export function useKeyboard(shortcuts: KeyboardShortcuts) {
       };
 
       switch (event.key) {
-        case 'Escape':
-          if (shortcuts.onEscape) {
-            handled();
-            shortcuts.onEscape();
-          }
-          break;
         case '/':
           if (shortcuts.onSearch) {
             handled();
@@ -72,7 +73,7 @@ export function useKeyboard(shortcuts: KeyboardShortcuts) {
           }
           break;
         case ' ':
-          if (shortcuts.onToggleAnimation) {
+          if (!onControl && shortcuts.onToggleAnimation) {
             handled();
             shortcuts.onToggleAnimation();
           }

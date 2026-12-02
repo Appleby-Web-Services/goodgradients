@@ -554,6 +554,10 @@ ${selectedAnimation ? `Animation: ${selectedAnimation.name} - ${selectedAnimatio
           hideCloseButton
           skipAnimation={skipAnimation}
         >
+          /* Escape leaves the fullscreen preview first, then the modal. */
+          onEscapeKeyDown={(e) => {
+            if (isFullscreen) e.preventDefault();
+          }}
           {/* The gradient gets the top third of the modal to itself. */}
           <div
             data-testid="detail-preview"
