@@ -12,6 +12,7 @@ import {
   encodeGradient,
   encodeGradientToParams,
 } from "./gradient-url";
+import { SORT_ORDERS, type SortOrder } from "./order";
 
 const DEFAULT_STATE: AppState = {
   view: "gallery",
@@ -22,6 +23,7 @@ const DEFAULT_STATE: AppState = {
   colors: [],
   tags: [],
   gradientType: "linear",
+  sort: "best",
   isAnimating: true,
   previewMode: "background",
   colorFormat: "hex",
@@ -126,6 +128,12 @@ export function parseURLState(
     state.gradientType = typeFilter as GradientTypeFilter;
   }
 
+  // Gallery order
+  const sort = searchParams.get("s");
+  if (sort && SORT_ORDERS.includes(sort as SortOrder)) {
+    state.sort = sort as SortOrder;
+  }
+
   // Parse color format
   const colorFormat = searchParams.get("cf");
   if (colorFormat && VALID_COLOR_FORMATS.includes(colorFormat as ColorFormat)) {
@@ -185,6 +193,9 @@ export function serializeStateToURL(state: Partial<AppState>): URLSearchParams {
   if (state.gradientType && state.gradientType !== "linear")
     params.set("t", state.gradientType);
 
+  // Gallery order
+  if (state.sort && state.sort !== "best") params.set("s", state.sort);
+
   // Color format
   if (state.colorFormat && state.colorFormat !== "hex")
     params.set("cf", state.colorFormat);
@@ -207,16 +218,32 @@ export function getShareableURL(state: Partial<AppState>): string {
 }
 
 /**
+ * Build the address-bar URL for a state.
+ *
+ * Campaign parameters (utm_*) are not app state, but they have to outlive the
+ * rewrite: the first URL sync runs ~150ms after load, while the analytics
+ * client is loaded lazily after idle and reads attribution from the URL it
+ * finds then. Dropping them here meant every campaign visit was recorded as
+ * direct traffic. They are carried over from the current URL untouched, and
+ * deliberately not added to share links (see getShareableURL).
+ */
+export function buildURL(
+  state: Partial<AppState>,
+  current: Pick<Location, "pathname" | "search"> = window.location,
+): string {
+  const params = serializeStateToURL(state);
+  new URLSearchParams(current.search).forEach((value, key) => {
+    if (key.startsWith("utm_")) params.append(key, value);
+  });
+  const queryString = params.toString();
+  return queryString ? `${current.pathname}?${queryString}` : current.pathname;
+}
+
+/**
  * Update URL without triggering navigation (replaceState)
  */
 export function updateURL(state: Partial<AppState>): void {
-  const params = serializeStateToURL(state);
-  const queryString = params.toString();
-  const newURL = queryString
-    ? `${window.location.pathname}?${queryString}`
-    : window.location.pathname;
-
-  window.history.replaceState(null, "", newURL);
+  window.history.replaceState(null, "", buildURL(state));
 }
 
 /**
@@ -224,13 +251,7 @@ export function updateURL(state: Partial<AppState>): void {
  * This enables browser back/forward navigation
  */
 export function pushURL(state: Partial<AppState>): void {
-  const params = serializeStateToURL(state);
-  const queryString = params.toString();
-  const newURL = queryString
-    ? `${window.location.pathname}?${queryString}`
-    : window.location.pathname;
-
-  window.history.pushState(null, "", newURL);
+  window.history.pushState(null, "", buildURL(state));
 }
 
 /**
@@ -256,6 +277,9 @@ export function getMinimalShareState(state: AppState): Partial<AppState> {
   if (state.category && state.category !== "All")
     minimal.category = state.category;
 
+  // Search query
+  if (state.searchQuery) minimal.searchQuery = state.searchQuery;
+
   // Color filter
   if (state.colors && state.colors.length > 0) minimal.colors = state.colors;
 
@@ -265,6 +289,8 @@ export function getMinimalShareState(state: AppState): Partial<AppState> {
   // Gradient type filter (only if not default)
   if (state.gradientType && state.gradientType !== "linear")
     minimal.gradientType = state.gradientType;
+
+  if (state.sort && state.sort !== "best") minimal.sort = state.sort;
 
   // Color format (only if not default)
   if (state.colorFormat && state.colorFormat !== "hex")

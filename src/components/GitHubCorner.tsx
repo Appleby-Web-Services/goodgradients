@@ -4,17 +4,17 @@
 export function GitHubCorner() {
   return (
     <a
-      href="https://github.com/applebya/goodgradients"
+      href="https://github.com/Appleby-Web-Services/goodgradients"
       target="_blank"
       rel="noopener noreferrer"
       className="github-corner fixed top-0 right-0 z-50"
       aria-label="View source on GitHub"
     >
       <svg
-        width="56"
-        height="56"
+        width="48"
+        height="48"
         viewBox="0 0 250 250"
-        className="fill-neutral-800 text-white"
+        className="fill-foreground text-background"
         aria-hidden="true"
       >
         <path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z" />
@@ -40,8 +40,13 @@ export function GitHubCorner() {
         }
         @media (max-width: 640px) {
           .github-corner svg {
-            width: 48px;
-            height: 48px;
+            width: 44px;
+            height: 44px;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .github-corner:hover .octo-arm {
+            animation: none;
           }
         }
       `}</style>

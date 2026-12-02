@@ -51,10 +51,31 @@ export function initAnalytics() {
   }
 }
 
-// Helper to track custom events
-export function trackEvent(
-  event: string,
-  properties?: Record<string, unknown>,
+/*
+  Every custom event the app sends, with its properties. Keeping the names in
+  one typed map means a dashboard query cannot drift from a call site: a typo
+  in an event name or a missing property is a compile error.
+*/
+export interface AnalyticsEvents {
+  /** Something was put on the clipboard. `format` is the export tab (css,
+      tailwind, swift, kotlin, ai) or `color` / `text_color` for a swatch. */
+  gradient_copied: {
+    format: string;
+    source: "modal" | "card" | "keyboard";
+    color_format?: string;
+    animation?: string | null;
+  };
+  export_format_changed: { format: string };
+  favorite_toggled: { favorited: boolean };
+  animation_selected: { animation: string };
+  share_link_copied: Record<string, never>;
+  /** Sent once the user stops typing, never per keystroke. */
+  search_performed: { query: string; query_length: number };
+}
+
+export function trackEvent<K extends keyof AnalyticsEvents>(
+  event: K,
+  properties: AnalyticsEvents[K],
 ) {
   if (import.meta.env.DEV || !POSTHOG_KEY) return;
   if (posthog) posthog.capture(event, properties);

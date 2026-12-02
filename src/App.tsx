@@ -1,4 +1,4 @@
-import { useCallback, useState, lazy, Suspense, useMemo } from "react";
+import { useCallback, useEffect, useState, lazy, Suspense } from "react";
 import { toast, useToastRegister } from "./components/Toast";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
@@ -6,7 +6,6 @@ import { GradientGallery } from "./components/GradientGallery";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { GitHubCorner } from "./components/GitHubCorner";
 import { ThemeToggle } from "./components/ThemeToggle";
-import { SplashScreen } from "./components/SplashScreen";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PrivacyPolicy } from "./components/PrivacyPolicy";
 import { AnimationStyles } from "./components/AnimationStyles";
@@ -19,47 +18,15 @@ const GradientDetail = lazy(() =>
 );
 import { useAppState } from "./hooks/useAppState";
 import { useKeyboard } from "./hooks/useKeyboard";
-import { gradients } from "./data/gradients";
+import { trackEvent } from "./lib/analytics";
+import { rememberGradient } from "./lib/last-gradient";
+import { decodeGradient, gradientToCSS } from "./lib/gradient-url";
 import {
-  decodeGradient,
-  gradientToCSS,
-  encodeGradient,
-  parseGradientCSS,
-} from "./lib/gradient-url";
+  filterGradients,
+  getAdjacentPreset,
+  getGradientName,
+} from "./lib/gallery";
 import type { GradientPreset } from "./types";
-
-// Pre-compute encoded gradients for name lookup
-const encodedToNameMap = new Map<string, string>();
-gradients.forEach((g) => {
-  const def = parseGradientCSS(g.gradient);
-  if (def) {
-    encodedToNameMap.set(encodeGradient(def), g.name);
-  }
-});
-
-// Check if splash was shown within the last 24 hours
-const SPLASH_STORAGE_KEY = "goodgradients-splash-seen";
-const SPLASH_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24 hours
-
-function shouldShowSplash(): boolean {
-  try {
-    const lastSeen = localStorage.getItem(SPLASH_STORAGE_KEY);
-    if (!lastSeen) return true;
-    const timestamp = parseInt(lastSeen, 10);
-    if (isNaN(timestamp)) return true;
-    return Date.now() - timestamp > SPLASH_EXPIRY_MS;
-  } catch {
-    return true; // Show splash if localStorage unavailable
-  }
-}
-
-function markSplashSeen(): void {
-  try {
-    localStorage.setItem(SPLASH_STORAGE_KEY, Date.now().toString());
-  } catch {
-    // Ignore localStorage errors
-  }
-}
 
 /*
   Routing sits in its own component so that the early return happens somewhere
@@ -73,21 +40,66 @@ function markSplashSeen(): void {
 */
 export default function App() {
   const path = window.location.pathname;
-  if (path === "/privacy" || path === "/privacy.html") {
+  if (path === "/privacy" || path === "/privacy/" || path === "/privacy.html") {
     return <PrivacyPolicy />;
   }
   return <Gallery />;
 }
 
 function Gallery() {
-  const [showSplash, setShowSplash] = useState(shouldShowSplash);
   const { state, favorites, actions } = useAppState();
 
   // Register toast function
   useToastRegister();
 
+  /* Which card the open gradient came from. The encoded gradient alone cannot
+     say: several presets share the same colours, and the modal can change
+     type and angle. */
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
+
+  const selectPreset = useCallback(
+    (gradient: GradientPreset) => {
+      setActivePresetId(gradient.id);
+      actions.selectPreset(gradient);
+    },
+    [actions],
+  );
+
+  /* ←/→ step through the gallery in the order it is displayed, under the
+     current filters. The list is only built when a key is pressed. */
+  const stepGradient = (step: 1 | -1) => {
+    const current = state.selectedGradient
+      ? decodeGradient(state.selectedGradient)
+      : null;
+    if (!current) return;
+    const next = getAdjacentPreset(
+      filterGradients({
+        category: state.category,
+        searchQuery: state.searchQuery,
+        colors: state.colors,
+        tags: state.tags,
+        favorites,
+        sort: state.sort,
+      }),
+      current,
+      step,
+      activePresetId,
+    );
+    if (next) selectPreset(next);
+  };
+  const isModalOpen = state.selectedGradient !== null;
+
+  /* The wordmark's full stop wears the last gradient opened. */
+  useEffect(() => {
+    if (state.selectedGradient) rememberGradient(state.selectedGradient);
+  }, [state.selectedGradient]);
+
   // Set up keyboard shortcuts
   useKeyboard({
+    /* Only bound while the modal is open: a bound shortcut swallows the key,
+       and the arrows have to keep scrolling the page otherwise. */
+    onNext: isModalOpen ? () => stepGradient(1) : undefined,
+    onPrevious: isModalOpen ? () => stepGradient(-1) : undefined,
     onEscape: () => {
       if (state.selectedGradient) {
         actions.selectGradient(null);
@@ -98,6 +110,7 @@ function Gallery() {
         const gradientDef = decodeGradient(state.selectedGradient);
         if (gradientDef) {
           await navigator.clipboard.writeText(gradientToCSS(gradientDef));
+          trackEvent("gradient_copied", { format: "css", source: "keyboard" });
           toast.success("Copied to clipboard");
         }
       }
@@ -114,19 +127,8 @@ function Gallery() {
     },
   });
 
-  // Get the gradient name from the encoded gradient
-  const selectedGradientName = useMemo(() => {
-    if (!state.selectedGradient) return null;
-    return encodedToNameMap.get(state.selectedGradient) ?? null;
-  }, [state.selectedGradient]);
-
   // Handle gradient selection from gallery
-  const handleSelectGradient = useCallback(
-    (gradient: GradientPreset) => {
-      actions.selectPreset(gradient);
-    },
-    [actions],
-  );
+  const handleSelectGradient = selectPreset;
 
   // Handle share - returns the shareable URL
   const handleShare = useCallback(() => {
@@ -150,33 +152,31 @@ function Gallery() {
     ? decodeGradient(state.selectedGradient)
     : null;
 
+  /* Named after the preset whose colours it has, whatever the type and angle
+     have since been changed to. */
+  const selectedGradientName = selectedGradientDef
+    ? getGradientName(selectedGradientDef, activePresetId)
+    : null;
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Global animation keyframes - inject once to avoid interruption on re-renders */}
       <AnimationStyles />
-      {showSplash && (
-        <SplashScreen
-          onComplete={() => {
-            markSplashSeen();
-            setShowSplash(false);
-          }}
-          minDuration={1200}
-        />
-      )}
       <Header
         colors={state.colors}
         tags={state.tags}
+        sort={state.sort}
         gradientType={state.gradientType}
         previewMode={state.previewMode}
         colorFormat={state.colorFormat}
         selectedAnimationId={state.selectedAnimationId}
         animationSpeed={state.animationSpeed}
         showFavoritesOnly={state.category === "Favorites"}
-        onColorsChange={actions.setColors}
         onToggleColor={actions.toggleColor}
         searchQuery={state.searchQuery}
         onSearchChange={actions.setSearchQuery}
         onToggleTag={actions.toggleTag}
+        onSortChange={actions.setSort}
         onGradientTypeChange={actions.setGradientType}
         onPreviewModeChange={actions.setPreviewMode}
         onColorFormatChange={actions.setColorFormat}
@@ -189,19 +189,18 @@ function Gallery() {
 
       {/*
         The document's only h1. The wordmark cannot be it: the header renders
-        at two breakpoints, so marking it up as a heading produces two. The
-        splash screen used to carry an h1 and then unmounted, leaving the page
-        with no level-one heading and its first heading at level 2.
+        at two breakpoints, so marking it up as a heading produces two.
       */}
       <h1 className="sr-only">GoodGradients</h1>
 
-      <main className="max-w-[1400px] mx-auto px-6 py-12">
+      <main className="px-1 pb-1 sm:px-1.5">
         <ErrorBoundary>
           <GradientGallery
             category={state.category}
             searchQuery={state.searchQuery}
             colors={state.colors}
             tags={state.tags}
+            sort={state.sort}
             gradientType={state.gradientType}
             previewMode={state.previewMode}
             colorFormat={state.colorFormat}
@@ -254,6 +253,7 @@ function Gallery() {
               onColorFormatChange={actions.setColorFormat}
               onPreviewModeChange={actions.setPreviewMode}
               onShare={handleShare}
+              onStep={stepGradient}
             />
           </Suspense>
         </ErrorBoundary>

@@ -9,10 +9,14 @@ import {
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { GradientCard, SkeletonCard } from "./GradientCard";
 import { Button } from "./ui/button";
-import { gradients } from "@/data/gradients";
-import { encodeGradient, parseGradientCSS } from "@/lib/gradient-url";
-import { filterGradientsByColors } from "@/lib/wizard";
+import {
+  filterGradients,
+  getEncodedGradient,
+  nearestGradients,
+} from "@/lib/gallery";
+import { gradients as allGradients } from "@/data/gradients";
 import { generateCSV, downloadCSV } from "@/lib/csv-export";
+import type { SortOrder } from "@/lib/order";
 import type {
   GradientPreset,
   GradientCategory,
@@ -27,6 +31,7 @@ interface GradientGalleryProps {
   searchQuery: string;
   colors: WizardColor[];
   tags: string[];
+  sort: SortOrder;
   gradientType: GradientTypeFilter;
   previewMode: UIPreviewMode;
   colorFormat: ColorFormat;
@@ -39,50 +44,42 @@ interface GradientGalleryProps {
   onClearFilters: () => void;
 }
 
-// Pre-compute encoded gradients once at module load for performance
-const encodedGradientMap = new Map<string, string>();
-gradients.forEach((g) => {
-  const def = parseGradientCSS(g.gradient);
-  if (def) {
-    encodedGradientMap.set(g.id, encodeGradient(def));
-  }
-});
+/* The wall's geometry lives here rather than in responsive classes, because
+   the virtualizer has to know the column count and the row height too. Two
+   columns on a phone, up to six on a wide monitor. */
+const GAP = 4;
 
-function getEncodedGradient(preset: GradientPreset): string | null {
-  return encodedGradientMap.get(preset.id) ?? null;
+function columnsFor(width: number): number {
+  if (width < 640) return 2;
+  if (width < 960) return 3;
+  if (width < 1280) return 4;
+  if (width < 1800) return 5;
+  return 6;
 }
 
-// Hook to get responsive column count
 function useColumnCount() {
-  const [columns, setColumns] = useState(() => {
-    if (typeof window === "undefined") return 4;
-    const width = window.innerWidth;
-    if (width < 640) return 1;
-    if (width < 1024) return 2;
-    if (width < 1280) return 3;
-    return 4;
-  });
+  const [columns, setColumns] = useState(() =>
+    typeof window === "undefined" ? 4 : columnsFor(window.innerWidth),
+  );
 
   useEffect(() => {
-    const updateColumns = () => {
-      const width = window.innerWidth;
-      if (width < 640) setColumns(1);
-      else if (width < 1024) setColumns(2);
-      else if (width < 1280) setColumns(3);
-      else setColumns(4);
-    };
-
-    window.addEventListener("resize", updateColumns);
-    return () => window.removeEventListener("resize", updateColumns);
+    const update = () => setColumns(columnsFor(window.innerWidth));
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
   }, []);
 
   return columns;
 }
 
+const gridStyle = (columns: number): React.CSSProperties => ({
+  display: "grid",
+  gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+  gap: GAP,
+});
+
 // Threshold for when to use virtualization (only for large lists)
 const VIRTUALIZATION_THRESHOLD = 100;
 
-// Download bar component
 function DownloadBar({
   gradients,
   isFavorites,
@@ -90,54 +87,91 @@ function DownloadBar({
   gradients: GradientPreset[];
   isFavorites: boolean;
 }) {
-  const [isGenerating, setIsGenerating] = useState(false);
-
-  const handleDownload = useCallback(async () => {
-    setIsGenerating(true);
-
-    // Small delay to show the animation (CSV generation is instant)
-    await new Promise((resolve) => setTimeout(resolve, 300));
-
-    const csv = generateCSV(gradients);
-    const filename = isFavorites
-      ? "goodgradients-favorites.csv"
-      : "goodgradients-export.csv";
-    downloadCSV(csv, filename);
-
-    setIsGenerating(false);
+  const handleDownload = useCallback(() => {
+    downloadCSV(
+      generateCSV(gradients),
+      isFavorites ? "goodgradients-favorites.csv" : "goodgradients-export.csv",
+    );
   }, [gradients, isFavorites]);
 
   if (gradients.length === 0) return null;
 
   return (
-    <div className="mt-8 mb-4 flex justify-center">
-      <button
-        onClick={handleDownload}
-        disabled={isGenerating}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-neutral-800/50 hover:bg-neutral-800 border border-neutral-700 text-xs text-neutral-400 hover:text-neutral-300 transition-colors disabled:cursor-not-allowed"
-      >
-        {isGenerating ? (
-          <span className="animate-download-pulse">Generating...</span>
-        ) : (
-          <>
-            <svg
-              className="w-3 h-3"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-              />
-            </svg>
-            Download CSV
-          </>
-        )}
+    <div className="flex justify-center py-8">
+      <button onClick={handleDownload} className="text-control">
+        Download {gradients.length === 1 ? "this one" : `these ${gradients.length}`}{" "}
+        as CSV
       </button>
     </div>
+  );
+}
+
+/*
+  Shown when the filters leave nothing. A dead end is no use to anyone, so it
+  always offers a way on: the closest names to a search that missed, and a
+  random gradient for everything else.
+*/
+function EmptyState({
+  category,
+  searchQuery,
+  hasFilters,
+  columns,
+  renderCard,
+  onClearFilters,
+  onSurprise,
+}: {
+  category: GradientGalleryProps["category"];
+  searchQuery: string;
+  hasFilters: boolean;
+  columns: number;
+  renderCard: (gradient: GradientPreset) => React.ReactNode;
+  onClearFilters: () => void;
+  onSurprise: () => void;
+}) {
+  const query = searchQuery.trim();
+  const nearest = useMemo(
+    () => (category === "Favorites" ? [] : nearestGradients(query, columns)),
+    [category, query, columns],
+  );
+
+  const [heading, line] =
+    category === "Favorites"
+      ? [
+          "No favorites yet",
+          "Hit the heart on a swatch and it lands here. They live in this browser, nowhere else.",
+        ]
+      : query
+        ? [
+            `No gradients found for “${query}”`,
+            nearest.length > 0
+              ? "These are the closest names I have."
+              : "Nothing close to that either. I named most of them after food and weather.",
+          ]
+        : [
+            "No gradients found",
+            "No single gradient ticks all of those boxes. Drop a filter or two.",
+          ];
+
+  return (
+    <section aria-label="No results" className="px-2 py-10 sm:px-1.5 sm:py-16">
+      <h2 className="text-base font-medium">{heading}</h2>
+      <p className="mt-1 max-w-[60ch] text-xs text-muted-foreground">{line}</p>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {hasFilters && category !== "Favorites" && (
+          <Button size="sm" onClick={onClearFilters}>
+            Reset filters
+          </Button>
+        )}
+        <Button size="sm" variant="outline" onClick={onSurprise}>
+          Surprise me
+        </Button>
+      </div>
+      {nearest.length > 0 && (
+        <div className="labels-on -mx-2 mt-8 sm:-mx-1.5" style={gridStyle(columns)}>
+          {nearest.map(renderCard)}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -146,6 +180,7 @@ export function GradientGallery({
   searchQuery,
   colors,
   tags,
+  sort,
   gradientType,
   previewMode,
   selectedAnimationId,
@@ -167,66 +202,37 @@ export function GradientGallery({
     remeasured when the window resizes, which is when it actually changes.
   */
   const [scrollMargin, setScrollMargin] = useState(0);
+  const [rowHeight, setRowHeight] = useState(240);
+  const columns = useColumnCount();
   useLayoutEffect(() => {
-    const measure = () => setScrollMargin(listRef.current?.offsetTop ?? 0);
+    const measure = () => {
+      const list = listRef.current;
+      setScrollMargin(list?.offsetTop ?? 0);
+      /* A row is one swatch tall plus the gap: square on phones, 4:3 above.
+         Close enough for the first paint; measureElement corrects it. */
+      const width = list?.clientWidth ?? window.innerWidth;
+      const tile = (width - GAP * (columns - 1)) / columns;
+      setRowHeight(Math.round(tile * (columns === 2 ? 1 : 0.75)) + GAP);
+    };
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, []);
-  const columns = useColumnCount();
+  }, [columns]);
   const [isHydrated, setIsHydrated] = useState(false);
 
-  // Brief skeleton display on initial mount for smooth perceived loading
+  // Hold the placeholder wall for one frame so the first paint is cheap
   useEffect(() => {
-    // Use requestAnimationFrame to ensure we show skeleton for at least one frame
     const frame = requestAnimationFrame(() => {
       setIsHydrated(true);
     });
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  // colorFormat was removed from GradientCard (hex codes no longer shown on cards)
-  // It's still passed here for API compatibility but not forwarded to cards
-  const filteredGradients = useMemo(() => {
-    let result: GradientPreset[] = gradients;
-
-    // Apply category filter first
-    if (category === "Favorites") {
-      result = result.filter((g) => {
-        const encoded = getEncodedGradient(g);
-        return encoded && favorites.includes(encoded);
-      });
-    } else if (category !== "All") {
-      result = result.filter((g) => g.category === category);
-    }
-
-    // Apply colors filter
-    if (colors.length > 0) {
-      result = filterGradientsByColors(result, colors);
-    }
-
-    // Apply tags filter (gradient must have ALL selected tags - AND logic)
-    if (tags.length > 0) {
-      result = result.filter((g) => tags.every((tag) => g.tags.includes(tag)));
-    }
-
-    // Apply search filter
-    if (searchQuery.trim()) {
-      const searchLower = searchQuery.toLowerCase();
-      result = result.filter(
-        (g) =>
-          g.name.toLowerCase().includes(searchLower) ||
-          g.description.toLowerCase().includes(searchLower) ||
-          g.tags.some((t) => t.toLowerCase().includes(searchLower)) ||
-          g.colors.some((c) => c.toLowerCase().includes(searchLower)),
-      );
-    }
-
-    // Sort by name alphabetically
-    result = [...result].sort((a, b) => a.name.localeCompare(b.name));
-
-    return result;
-  }, [category, searchQuery, colors, tags, favorites]);
+  const filteredGradients = useMemo(
+    () =>
+      filterGradients({ category, searchQuery, colors, tags, favorites, sort }),
+    [category, searchQuery, colors, tags, favorites, sort],
+  );
 
   // Calculate row count for virtualization
   const rowCount = Math.ceil(filteredGradients.length / columns);
@@ -235,23 +241,34 @@ export function GradientGallery({
   // Window virtualizer for large lists
   const virtualizer = useWindowVirtualizer({
     count: rowCount,
-    estimateSize: useCallback(() => 240, []), // Row height estimate: landscape card (~16:9 swatch + 48px content + 24px gap)
+    estimateSize: useCallback(() => rowHeight, [rowHeight]),
     overscan: 5,
     scrollMargin,
     enabled: useVirtualization,
   });
 
-  // Show skeleton grid during initial hydration
+  const renderCard = (gradient: GradientPreset) => {
+    const encoded = getEncodedGradient(gradient);
+    return (
+      <GradientCard
+        key={gradient.id}
+        gradient={gradient}
+        gradientType={gradientType}
+        previewMode={previewMode}
+        selectedAnimationId={selectedAnimationId}
+        animationSpeed={animationSpeed}
+        isFavorite={encoded ? isFavorite(encoded) : false}
+        onToggleFavorite={() => encoded && onToggleFavorite(encoded)}
+        onSelect={onSelectGradient}
+      />
+    );
+  };
+
   if (!isHydrated) {
-    const skeletonCount = columns * 3; // 3 rows of skeletons
     return (
       <section aria-label="Loading gradients">
-        <header className="mb-6">
-          <div className="h-8 w-64 rounded loading-shimmer mb-2" />
-          <div className="h-4 w-32 rounded loading-shimmer" />
-        </header>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {Array.from({ length: skeletonCount }).map((_, i) => (
+        <div style={gridStyle(columns)}>
+          {Array.from({ length: columns * 4 }).map((_, i) => (
             <SkeletonCard key={i} />
           ))}
         </div>
@@ -260,31 +277,25 @@ export function GradientGallery({
   }
 
   if (filteredGradients.length === 0) {
-    const hasFilters =
-      colors.length > 0 ||
-      tags.length > 0 ||
-      searchQuery.length > 0 ||
-      category !== "All";
-
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-center">
-        <div className="w-16 h-16 mb-4 rounded-full bg-neutral-800 flex items-center justify-center">
-          <span className="text-2xl">🎨</span>
-        </div>
-        <h3 className="text-lg font-medium text-white mb-2">
-          {category === "Favorites" ? "No favorites yet" : "No gradients found"}
-        </h3>
-        <p className="text-neutral-400 max-w-sm mb-4">
-          {category === "Favorites"
-            ? "Start adding gradients to your favorites by clicking the heart icon."
-            : "Try adjusting your filters or search query."}
-        </p>
-        {hasFilters && category !== "Favorites" && (
-          <Button variant="outline" onClick={onClearFilters}>
-            Reset filters
-          </Button>
-        )}
-      </div>
+      <EmptyState
+        category={category}
+        searchQuery={searchQuery}
+        hasFilters={
+          colors.length > 0 ||
+          tags.length > 0 ||
+          searchQuery.length > 0 ||
+          category !== "All"
+        }
+        columns={columns}
+        renderCard={renderCard}
+        onClearFilters={onClearFilters}
+        onSurprise={() => {
+          const pick =
+            allGradients[Math.floor(Math.random() * allGradients.length)];
+          if (pick) onSelectGradient(pick);
+        }}
+      />
     );
   }
 
@@ -292,23 +303,8 @@ export function GradientGallery({
   if (!useVirtualization) {
     return (
       <section aria-label="Gradient gallery">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredGradients.map((gradient) => {
-            const encoded = getEncodedGradient(gradient);
-            return (
-              <GradientCard
-                key={gradient.id}
-                gradient={gradient}
-                gradientType={gradientType}
-                previewMode={previewMode}
-                selectedAnimationId={selectedAnimationId}
-                animationSpeed={animationSpeed}
-                isFavorite={encoded ? isFavorite(encoded) : false}
-                onToggleFavorite={() => encoded && onToggleFavorite(encoded)}
-                onSelect={onSelectGradient}
-              />
-            );
-          })}
+        <div style={gridStyle(columns)}>
+          {filteredGradients.map(renderCard)}
         </div>
         <DownloadBar
           gradients={filteredGradients}
@@ -348,28 +344,12 @@ export function GradientGallery({
                   top: 0,
                   left: 0,
                   width: "100%",
+                  paddingBottom: GAP,
                   transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)`,
                 }}
               >
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-6">
-                  {rowGradients.map((gradient) => {
-                    const encoded = getEncodedGradient(gradient);
-                    return (
-                      <GradientCard
-                        key={gradient.id}
-                        gradient={gradient}
-                        gradientType={gradientType}
-                        previewMode={previewMode}
-                        selectedAnimationId={selectedAnimationId}
-                        animationSpeed={animationSpeed}
-                        isFavorite={encoded ? isFavorite(encoded) : false}
-                        onToggleFavorite={() =>
-                          encoded && onToggleFavorite(encoded)
-                        }
-                        onSelect={onSelectGradient}
-                      />
-                    );
-                  })}
+                <div style={gridStyle(columns)}>
+                  {rowGradients.map(renderCard)}
                 </div>
               </div>
             );

@@ -22,6 +22,8 @@ import {
   isFavorite as isFavoriteStorage,
 } from "@/lib/favorites";
 import { encodeGradient, parseGradientCSS } from "@/lib/gradient-url";
+import { trackEvent } from "@/lib/analytics";
+import type { SortOrder } from "@/lib/order";
 
 const DEFAULT_STATE: AppState = {
   view: "gallery",
@@ -32,6 +34,7 @@ const DEFAULT_STATE: AppState = {
   colors: [],
   tags: [],
   gradientType: "linear",
+  sort: "best",
   isAnimating: true,
   previewMode: "background",
   colorFormat: "hex",
@@ -39,6 +42,7 @@ const DEFAULT_STATE: AppState = {
 };
 
 const URL_DEBOUNCE_MS = 150;
+const SEARCH_TRACK_DEBOUNCE_MS = 1000;
 
 // Check if the page was loaded with a gradient in the URL (direct link)
 const hadGradientOnLoad =
@@ -113,6 +117,27 @@ export function useAppState() {
     };
   }, [state]);
 
+  /*
+    Report a search once the user has stopped typing, not per keystroke, and
+    only when the settled query differs from the last one reported. The ref
+    starts at the query the page loaded with, so arriving on a ?q= link is not
+    counted as someone performing a search.
+  */
+  const lastTrackedQuery = useRef(state.searchQuery.trim().toLowerCase());
+  useEffect(() => {
+    const query = state.searchQuery.trim().toLowerCase();
+    if (query === lastTrackedQuery.current) return;
+    const timer = setTimeout(() => {
+      lastTrackedQuery.current = query;
+      if (!query) return;
+      trackEvent("search_performed", {
+        query: query.slice(0, 64),
+        query_length: query.length,
+      });
+    }, SEARCH_TRACK_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [state.searchQuery]);
+
   // Actions
   const setView = useCallback((view: AppState["view"]) => {
     setState((prev) => ({ ...prev, view }));
@@ -155,6 +180,7 @@ export function useAppState() {
   }, []);
 
   const selectAnimation = useCallback((animationId: string | null) => {
+    trackEvent("animation_selected", { animation: animationId ?? "none" });
     setState((prev) => ({ ...prev, selectedAnimationId: animationId }));
   }, []);
 
@@ -203,6 +229,10 @@ export function useAppState() {
     );
   }, []);
 
+  const setSort = useCallback((sort: SortOrder) => {
+    setState((prev) => (prev.sort === sort ? prev : { ...prev, sort }));
+  }, []);
+
   const clearFilters = useCallback(() => {
     // Only clear actual filters, preserve display configs (gradientType, previewMode, colorFormat, etc.)
     setState((prev) => ({
@@ -246,6 +276,7 @@ export function useAppState() {
     const { favorites: newFavorites, added } =
       toggleFavoriteStorage(gradientDef);
     setFavorites(newFavorites);
+    trackEvent("favorite_toggled", { favorited: added });
     return added;
   }, []);
 
@@ -308,6 +339,7 @@ export function useAppState() {
       setTags,
       toggleTag,
       setGradientType,
+      setSort,
       setPreviewMode,
       setColorFormat,
       setAnimationSpeed,

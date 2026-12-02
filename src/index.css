@@ -1,139 +1,115 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Inter, self-hosted. One variable cut spanning 100-900 replaces the four
-   static weights that used to come from fonts.googleapis.com, which put a
-   stylesheet on the critical path and the font files themselves on a second
-   third-party origin. Declared here rather than imported from @fontsource so
-   the path stays stable and index.html can preload it.
+/* IBM Plex Mono, self-hosted, two weights. It sets all of the interface: the
+   site is a catalogue of colour codes, so the names, the stops and the
+   controls share one typewriter face, and the Molle script is left to be the
+   only flourish. Declared here against a stable path in public/ rather than
+   imported from @fontsource so index.html can preload the regular cut.
 
    Must stay below the @import lines above: CSS only honours @import at the
    very top of a stylesheet. */
 @font-face {
-  font-family: "Inter";
-  src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
-  font-weight: 100 900;
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/plex-mono-latin-400.woff2") format("woff2");
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
-    U+2215, U+FEFF, U+FFFD;
 }
 
-/* Metric-matched fallback so the swap to Inter does not reflow the UI. */
 @font-face {
-  font-family: "Inter Fallback";
-  src: local("Helvetica Neue"), local("Arial"), local("Liberation Sans");
-  size-adjust: 107%;
-  ascent-override: 90%;
-  descent-override: 22.5%;
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/plex-mono-latin-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Metric-matched fallback so the swap to Plex does not reflow the UI. Plex
+   Mono's advance is 600 units, the same as Menlo and Courier New. */
+@font-face {
+  font-family: "Plex Mono Fallback";
+  src: local("Menlo"), local("Consolas"), local("Liberation Mono"),
+    local("Courier New");
+  ascent-override: 102.5%;
+  descent-override: 27.5%;
   line-gap-override: 0%;
 }
 
 @theme {
-  /* Colors - using CSS variables for theming */
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-border: hsl(var(--border));
-  --color-ring: hsl(var(--ring));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
+  /* Colour. The interface is black, white and four greys. Every hue on the
+     page belongs to a gradient. */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
 
-  /* Border radius */
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  /* Type: one face for everything, the script for the wordmark only. */
+  --font-sans: "IBM Plex Mono", "Plex Mono Fallback", ui-monospace, monospace;
+  --font-mono: "IBM Plex Mono", "Plex Mono Fallback", ui-monospace, monospace;
+  --font-script: "Molle", cursive;
 
-  /* Custom animation */
-  --animate-border-shine: border-shine 2s ease-in-out infinite;
-}
-
-@keyframes border-shine {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 0 rgba(255, 255, 255, 0.1),
-      inset 0 0 0 1px rgba(255, 255, 255, 0);
-  }
-  50% {
-    box-shadow:
-      0 0 20px 3px rgba(255, 255, 255, 0.2),
-      inset 0 0 20px 3px rgba(255, 255, 255, 0.15);
-  }
+  /* Radius: swatches are cut nearly square, like paint chips. Things you
+     press get a little more, panels a little more again. Nothing is a pill
+     except the hue dots, which are circles because they are dots. */
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
 }
 
 /* Heart favorite animation - scales up and bounces */
 @keyframes heart-pop {
   0% {
-    transform: scale(1) translateY(0);
-  }
-  15% {
-    transform: scale(1.3) translateY(-3px);
+    transform: scale(1);
   }
   30% {
-    transform: scale(0.95) translateY(0);
-  }
-  45% {
-    transform: scale(1.1) translateY(-1px);
+    transform: scale(1.3);
   }
   60% {
-    transform: scale(0.98) translateY(0);
-  }
-  75% {
-    transform: scale(1.02) translateY(0);
+    transform: scale(0.95);
   }
   100% {
-    transform: scale(1) translateY(0);
+    transform: scale(1);
   }
 }
 
 .heart-animate {
-  animation: heart-pop 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  animation: heart-pop 0.4s ease-out;
 }
 
 @layer base {
-  /* Dark theme (default) */
+  /* Dark (default): a lightbox. True black, so the swatches are the only
+     light on the page. */
   :root {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 6%;
-    --card-foreground: 0 0% 98%;
-    --muted: 0 0% 15%;
-    --muted-foreground: 0 0% 64%;
-    --border: 0 0% 15%;
-    --ring: 0 0% 30%;
-    --radius: 0.5rem;
-    /* Brand accent - soft violet, not vibrant */
-    --accent: 250 30% 60%;
-    --accent-foreground: 0 0% 100%;
+    --background: #000000;
+    --foreground: #ededed;
+    --card: #141414;
+    --muted: #222222;
+    --muted-foreground: #9c9c9c;
+    --border: #2e2e2e;
+    --ring: #ededed;
   }
 
-  /* Light theme — applied via .light class on document.documentElement */
+  /* Light: paper. Applied via .light on <html>. */
   .light {
-    --background: 0 0% 98%;
-    --foreground: 0 0% 9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 9%;
-    --muted: 0 0% 93%;
-    --muted-foreground: 0 0% 45%;
-    --border: 0 0% 88%;
-    --ring: 0 0% 65%;
-    /* Brand accent - slightly richer for contrast on white */
-    --accent: 250 40% 50%;
-    --accent-foreground: 0 0% 100%;
+    --background: #ffffff;
+    --foreground: #111111;
+    --card: #ffffff;
+    --muted: #efefef;
+    --muted-foreground: #5c5c5c;
+    --border: #d6d6d6;
+    --ring: #111111;
   }
 
   * {
-    border-color: hsl(var(--border));
-    transition:
-      background-color 200ms ease,
-      border-color 200ms ease,
-      box-shadow 200ms ease;
+    border-color: var(--border);
   }
 
   html {
@@ -143,34 +119,24 @@
   }
 
   body {
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
-    font-family:
-      "Inter",
-      "Inter Fallback",
-      system-ui,
-      -apple-system,
-      sans-serif;
-    font-size: 16px;
-    text-rendering: optimizeLegibility;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition:
-      background-color 200ms ease,
-      color 200ms ease;
   }
 
-  /* Typography hierarchy */
   h1,
   h2,
   h3 {
-    font-weight: 600;
-    letter-spacing: -0.025em;
+    font-weight: 500;
   }
 
-  /* Focus ring using accent color */
+  /* One focus treatment everywhere: a 2px ink outline. */
   :focus-visible {
-    outline: 2px solid hsl(var(--accent));
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 
@@ -196,17 +162,90 @@
   }
 }
 
-/* Light mode card shadow - subtle elevation in light theme */
-.light .gradient-card {
-  box-shadow:
-    0 1px 3px rgb(0 0 0 / 0.08),
-    0 1px 2px rgb(0 0 0 / 0.06);
+/* The wordmark. Solid ink; the full stop is the last gradient you opened. */
+.wordmark {
+  font-family: var(--font-script);
+  font-style: italic;
+  line-height: 1;
+  color: var(--foreground);
+  user-select: none;
+  white-space: nowrap;
 }
 
-.light .gradient-card:hover {
-  box-shadow:
-    0 4px 6px rgb(0 0 0 / 0.07),
-    0 2px 4px rgb(0 0 0 / 0.06);
+.wordmark-stop {
+  display: inline-block;
+  width: 0.34em;
+  height: 0.34em;
+  margin-left: 0.14em;
+  border-radius: 50%;
+}
+
+/* Swatch wall.
+
+   A swatch is the gradient and nothing else. Its label is a strip of the
+   page's own surface, like the white band on a paint chip, so the text on it
+   has the same contrast whatever the gradient is. With a mouse the strip is
+   parked below the swatch's clipped edge and slides up on hover or focus.
+   Nothing scales, so the text is never resampled and stays sharp. Without
+   hover (touch), the strip is always there. */
+.swatch {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+
+.swatch:focus-visible {
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px var(--background);
+}
+
+.swatch-label {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 7px 10px 8px;
+  background: var(--background);
+  color: var(--foreground);
+  transform: translateY(101%);
+  transition: transform 140ms ease-out;
+}
+
+.swatch-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+
+.swatch:hover .swatch-label,
+.swatch:focus-visible .swatch-label,
+.swatch:focus-within .swatch-label,
+.labels-on .swatch-label {
+  transform: none;
+}
+
+.swatch:hover .swatch-actions,
+.swatch:focus-visible .swatch-actions,
+.swatch:focus-within .swatch-actions,
+.swatch-actions:has([data-on="true"]) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .swatch-label {
+    transform: none;
+    transition: none;
+  }
+
+  /* A tap opens the gradient, and copy and favorite are in there. Two
+     buttons on every swatch of a phone-sized wall is a lot of buttons, so
+     only a favorite's heart stays, as a marker. */
+  .swatch-actions > :not([data-on="true"]) {
+    display: none;
+  }
 }
 
 /* Scrollbar styling */
@@ -216,37 +255,61 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: hsl(var(--muted));
-  border-radius: 4px;
+  background: var(--background);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.3);
+  background: var(--border);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.5);
+  background: var(--muted-foreground);
 }
 
-/* Light mode scrollbar */
-.light ::-webkit-scrollbar-track {
-  background: hsl(var(--muted));
+/* Range inputs: a hairline track and a square ink thumb. */
+input[type="range"].slider {
+  appearance: none;
+  height: 16px;
+  background: transparent;
 }
 
-.light ::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.3);
+input[type="range"].slider::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--border);
 }
 
-.light ::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.5);
+input[type="range"].slider::-moz-range-track {
+  height: 2px;
+  background: var(--border);
 }
 
-/* Disable transitions when prefers-reduced-motion is set */
+input[type="range"].slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 14px;
+  margin-top: -6px;
+  border-radius: 1px;
+  background: var(--foreground);
+}
+
+input[type="range"].slider::-moz-range-thumb {
+  width: 10px;
+  height: 14px;
+  border: 0;
+  border-radius: 1px;
+  background: var(--foreground);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
-  body {
+  *::before,
+  *::after {
     transition: none !important;
+  }
+
+  .heart-animate {
+    animation: none;
   }
 }
 
@@ -363,9 +426,9 @@
 .loading-shimmer {
   background: linear-gradient(
     90deg,
-    hsl(var(--muted)) 25%,
-    hsl(var(--muted-foreground) / 0.1) 50%,
-    hsl(var(--muted)) 75%
+    var(--card) 25%,
+    var(--muted) 50%,
+    var(--card) 75%
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
@@ -381,129 +444,6 @@
   display: none;
 }
 
-/* Card shimmer effect - single sweep on hover, limited to card content area */
-@keyframes card-shimmer-sweep {
-  0% {
-    transform: translateX(-100%) skewX(-15deg);
-  }
-  100% {
-    transform: translateX(200%) skewX(-15deg);
-  }
-}
-
-.card-shimmer {
-  position: relative;
-}
-
-/* Border shimmer - sweeps once on card hover, limited to content area */
-.card-shimmer::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    105deg,
-    transparent 0%,
-    transparent 40%,
-    rgba(255, 255, 255, 0.08) 45%,
-    rgba(255, 255, 255, 0.15) 50%,
-    rgba(255, 255, 255, 0.08) 55%,
-    transparent 60%,
-    transparent 100%
-  );
-  background-size: 100% 100%;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  opacity: 0;
-  pointer-events: none;
-  z-index: 1;
-  transform: translateX(-100%) skewX(-15deg);
-}
-
-/* Trigger shimmer on parent card hover using group class */
-.group:hover .card-shimmer::after,
-.group:focus-within .card-shimmer::after {
-  opacity: 1;
-  animation: card-shimmer-sweep 0.7s ease-out forwards;
-}
-
-/* Content area shimmer overlay */
-.card-shimmer-content::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(
-    105deg,
-    transparent 0%,
-    transparent 40%,
-    rgba(255, 255, 255, 0.04) 45%,
-    rgba(255, 255, 255, 0.08) 50%,
-    rgba(255, 255, 255, 0.04) 55%,
-    transparent 60%,
-    transparent 100%
-  );
-  opacity: 0;
-  pointer-events: none;
-  z-index: 1;
-  transform: translateX(-100%) skewX(-15deg);
-}
-
-/* Trigger content shimmer on parent card hover using group class */
-.group:hover .card-shimmer-content::before,
-.group:focus-within .card-shimmer-content::before {
-  opacity: 1;
-  animation: card-shimmer-sweep 0.7s ease-out forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card-shimmer::after,
-  .card-shimmer-content::before {
-    animation: none;
-    opacity: 0;
-  }
-
-  .group:hover .card-shimmer::after,
-  .group:focus-within .card-shimmer::after,
-  .group:hover .card-shimmer-content::before,
-  .group:focus-within .card-shimmer-content::before {
-    opacity: 0;
-  }
-}
-
-/* Splash screen animations */
-
-/* Subtle breathe animation - just gentle scale, no rotation/translation */
-@keyframes splash-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.03);
-  }
-}
-
-/* Loading dots */
-@keyframes splash-dot {
-  0%,
-  100% {
-    opacity: 0.3;
-    transform: scale(0.8);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.2);
-  }
-}
-
 /* Fullscreen preview fade-in */
 @keyframes fullscreen-fade-in {
   from {
@@ -516,29 +456,6 @@
 
 .animate-fullscreen-fade-in {
   animation: fullscreen-fade-in 0.3s ease-out forwards;
-}
-
-/* Lightning icon pulse for active animation */
-@keyframes icon-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    filter: drop-shadow(0 0 2px currentColor);
-  }
-  50% {
-    opacity: 0.7;
-    filter: drop-shadow(0 0 6px currentColor);
-  }
-}
-
-.animate-icon-pulse {
-  animation: icon-pulse 2s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-icon-pulse {
-    animation: none;
-  }
 }
 
 /* Download button pulse animation */
@@ -560,4 +477,127 @@
   .animate-download-pulse {
     animation: none;
   }
+}
+
+/* A small square button cut from the page surface. Used wherever a control
+   sits on top of a gradient (swatch actions, the modal's preview), so it
+   reads the same on any colour. */
+.chip-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.chip-button:hover {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+/* Plain text control: no outline, no fill until hovered or on. */
+.text-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+
+.text-control:hover,
+.text-control[data-state="open"] {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.text-control[data-on="true"] {
+  color: var(--foreground);
+}
+
+/* A row in a popover menu. */
+.menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+
+.menu-item:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.menu-item[aria-pressed="true"],
+.menu-item[aria-checked="true"] {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+/* Small label over a group of controls. Sentence case, not shouted. */
+.group-label {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+/* Segmented choice: a row of options, the chosen one in solid ink. */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
+
+.segmented > button {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.segmented > button:hover {
+  color: var(--foreground);
+}
+
+.segmented > button[aria-pressed="true"] {
+  background: var(--foreground);
+  color: var(--background);
+  font-weight: 500;
+}
+
+/* Hue dots: the colour filter, always on show. */
+.hue-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color 120ms ease-out;
+}
+
+.hue-dot:hover {
+  outline-color: var(--muted-foreground);
+}
+
+.hue-dot[aria-pressed="true"] {
+  outline-color: var(--foreground);
+}
+
+.hue-dot:focus-visible {
+  outline-color: var(--ring);
+  box-shadow: 0 0 0 5px var(--muted);
 }

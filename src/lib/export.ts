@@ -63,17 +63,17 @@ export function exportTailwind(
 
   if (type === 'radial') {
     // Radial requires custom CSS or plugin
-    gradientClass = `bg-[radial-gradient(circle_at_center,${colors.join(',').replace(/#/g, '%23')})]`;
+    gradientClass = `bg-[radial-gradient(circle_at_center,${colors.join(',')})]`;
     styleNote = `<!-- Radial gradient - use inline style for better compatibility -->
 <div style="background: radial-gradient(circle at center, ${colors.join(', ')})"></div>
 
-<!-- Or with Tailwind arbitrary value (encode # as %23): -->`;
+<!-- Or with a Tailwind arbitrary value: -->`;
   } else if (type === 'conic') {
-    gradientClass = `bg-[conic-gradient(from_${angle}deg_at_center,${colors.join(',').replace(/#/g, '%23')})]`;
+    gradientClass = `bg-[conic-gradient(from_${angle}deg_at_center,${colors.join(',')})]`;
     styleNote = `<!-- Conic gradient - use inline style for better compatibility -->
 <div style="background: conic-gradient(from ${angle}deg at center, ${colors.join(', ')})"></div>
 
-<!-- Or with Tailwind arbitrary value (encode # as %23): -->`;
+<!-- Or with a Tailwind arbitrary value: -->`;
   } else {
     // Linear gradient - most common case
     if (colors.length === 2) {
@@ -83,7 +83,7 @@ export function exportTailwind(
       gradientClass = `bg-gradient-to-br from-[#${fromColor}] to-[#${toColor}]`;
     } else {
       // Multi-color gradient
-      gradientClass = `bg-[linear-gradient(${angle}deg,${colors.join(',').replace(/#/g, '%23')})]`;
+      gradientClass = `bg-[linear-gradient(${angle}deg,${colors.join(',')})]`;
     }
   }
 

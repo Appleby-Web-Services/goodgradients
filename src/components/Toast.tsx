@@ -41,7 +41,11 @@ function ToastContainer() {
   if (!context) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2">
+    <div
+      className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[10001] flex flex-col items-center gap-2"
+      role="status"
+      aria-live="polite"
+    >
       {context.toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} onRemove={context.removeToast} />
       ))}
@@ -57,16 +61,16 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
 
   return (
     <div
-      className={`flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg text-sm animate-in slide-in-from-right-full fade-in duration-200 ${
+      className={`flex items-center gap-2 px-3 py-2 rounded-md text-xs font-medium animate-in slide-in-from-bottom-2 fade-in duration-150 ${
         toast.type === 'success'
-          ? 'bg-neutral-800 text-white border border-neutral-700'
-          : 'bg-red-900/90 text-red-100 border border-red-700'
+          ? 'bg-foreground text-background'
+          : 'bg-background text-foreground border-2 border-foreground'
       }`}
     >
       {toast.type === 'success' ? (
-        <Check className="w-4 h-4 text-green-400" />
+        <Check className="w-4 h-4" />
       ) : (
-        <X className="w-4 h-4 text-red-400" />
+        <X className="w-4 h-4" />
       )}
       {toast.message}
     </div>

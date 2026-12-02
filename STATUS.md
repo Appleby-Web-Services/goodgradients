@@ -1,84 +1,157 @@
 # Good Gradients Status
 
-## Current: Done → Ready for Done-Done (Go-to-Market)
+**As of 2026-12-01.** Live at https://goodgradients.com, deployed from `main`.
 
-**Last Updated:** January 31, 2026
+The pre-launch fixes described below are on the local branch
+`launch/finish-unfinished`, and the design and branding pass is on
+`launch/design`, which is cut from it. Both are committed but **not pushed,
+merged or deployed**; boxes marked _(branch)_ or _(design)_ become true in
+production only once those branches ship.
+
+Levels follow `~/dev/.claude/reference/definition-of-done.md`.
 
 ---
 
-## Done (MVP) - Complete
+## Done
 
-- [x] 500+ curated CSS gradients
-- [x] 9 animation presets (shift, wave, flow, shimmer, sway, drift, pulse, breathe)
-- [x] Export formats: CSS, Tailwind, SwiftUI, Kotlin, AI description
-- [x] Favorites system with localStorage persistence
-- [x] URL-based state for sharing gradients (colors, tags, filters)
-- [x] Keyboard shortcuts for power users
-- [x] WCAG contrast ratio display
+MVP released: the product works and is reachable.
+
+### Product
+
+- [x] 381 gradient presets in `src/data/gradients.ts`, one per distinct gradient, every name unique _(design; main has 560 entries with 179 duplicates)_
+- [x] Gallery opens on a hand-picked set of 40, then walks the hue wheel; A-Z is a sort option (`?s=az`) _(design)_
+- [x] 8 animation presets (shift, wave, flow, shimmer, sway, drift, pulse, breathe) plus "No animation"
+- [x] Linear, radial and conic types with angle control
+- [x] Export tabs: CSS, Tailwind, SwiftUI, Kotlin, AI description; CSV download of the current list
+- [x] Tailwind export compiles under Tailwind 4, including non-hex color formats and the selected animation _(branch)_
+- [x] Color formats: HEX, RGB, RGBA, HSL, HSLA
+- [x] Favorites in localStorage
+- [x] Shareable URL state (gradient, animation, filters)
+- [x] Search query `q` round-trips through the URL _(branch)_
+- [x] Search on mobile _(branch)_
+- [x] Keyboard shortcuts: `/`, `Esc`, `c`, `f`, `Space`
+- [x] `←` / `→` step through gradients in the modal _(branch)_
+- [x] Modal keeps the gradient's name when type or angle changes _(branch)_
+- [x] WCAG contrast ratios and recommended text colors
+- [x] Light / dark theme toggle
+- [x] Swatch-wall gallery, two columns on phones; name and stops on a label strip (hover or focus with a mouse, always on for touch) _(design)_
+- [x] Hue dots replace the color dropdown; preview mode, gradient type and color format share one Display menu _(design)_
+- [x] Modal: gradient on top, code and Copy under it, Animate visible, settings and contrast in a side column, previous / next buttons _(design)_
+- [x] Fullscreen preview shows the gradient's name and CSS _(design)_
+- [x] Empty search shows the nearest names and a Surprise me button _(design)_
+- [x] Splash screen removed _(design)_
 - [x] PWA with offline support
-- [x] Deployed to goodgradients.com
-- [x] CI/CD via GitHub Actions
-- [x] E2E tests (Playwright)
-- [x] Accessibility tests (axe-core)
-- [x] SEO: title, meta, OG tags, JSON-LD, sitemap, robots.txt
-- [x] Uptime monitoring workflow
-- [x] Privacy policy page (/privacy)
-- [x] Footer with resource links and attribution
+- [x] Privacy policy page
+- [x] Floating buttons no longer overlap each other or the footer _(branch)_
+- [x] Animation Studio removed (animation lives in the filter bar and the modal)
+
+### Engineering
+
+- [x] React 19, Vite 6, Tailwind CSS 4, TypeScript strict
+- [x] `bun run build` passes
+- [x] Unit tests: 137 passing (Vitest) _(design; 128 on the fix branch, 109 on main)_
+- [x] E2E + accessibility tests: 61 passing (Playwright, Chromium) _(branch; 53 on main; 21 rewritten for the redesign)_
+- [x] `bun run verify` on the design branch (local preview, 2026-12-01): axe clean at 393px and 1440px, LCP 1.32 s, CLS 0.0001, 296 KB transferred
+- [x] A unit test fails if the gradient count in `index.html`, `public/manifest.json` or `README.md` drifts from the data _(design)_
+- [x] ESLint: 0 errors _(branch; 8 on main)_
+- [x] Lint is part of `bun run verify` and of the CI job that gates deploy _(branch)_
+- [x] No Radix "Missing Description" warning from the dialog or filter sheet _(branch)_
+- [x] Dead code removed: GitHubStars, ui/select, ui/tabs, three unused Radix packages _(branch)_; ui/badge, ui/tooltip, `@radix-ui/react-tooltip`, SplashScreen, AnimatedLogo _(design)_
+- [x] Fonts: IBM Plex Mono (2 weights, 30 KB) replaces Inter (48 KB); Molle kept for the wordmark _(design)_
+- [x] Scripts use bun throughout (deploy script, Playwright webServer) _(branch)_
+
+### Infrastructure and basic SEO
+
+- [x] Custom domain with HTTPS (goodgradients.com)
+- [x] CI/CD: GitHub Actions deploys to GitHub Pages on push to main, gated on tests
+- [x] Daily uptime workflow
+- [x] Lighthouse (deployed, mobile, 2026-09-13): performance 98, accessibility 100, best practices 100, SEO 100 (`docs/perf-results.md`)
+- [x] Title, meta description, Open Graph and Twitter tags, favicon
+- [x] `robots.txt` and `sitemap.xml`
+- [x] Structured data no longer contains a fabricated `aggregateRating` or an inflated animation count _(branch)_
+- [x] `/privacy/` is in the sitemap, has its own title, and is emitted as a static page so GitHub Pages answers 200 instead of 404 _(branch; the 200 is confirmed on `vite preview`, not yet on GitHub Pages)_
+- [x] GitHub links point at `Appleby-Web-Services/goodgradients` _(branch)_
 
 ---
 
-## Done-Done (Go-to-Market) - Action Items
+## Done-Done
 
-### Search Engine Indexing
+Go-to-market: discoverable and promoted. Unchecked items could not be
+confirmed from the repository; several need a login to a third-party console.
 
-| Task                      | Status | How To                 |
-| ------------------------- | ------ | ---------------------- |
-| **Google Search Console** | ⬜     | See instructions below |
-| **Bing Webmaster Tools**  | ⬜     | See instructions below |
-| Sitemap submitted         | ✅     | At /sitemap.xml        |
-| robots.txt                | ✅     | Configured             |
+### Search engine indexing
 
-#### Google Search Console Steps
+- [ ] Google Search Console verified and sitemap submitted
+- [ ] Bing Webmaster Tools verified (also covers Yahoo, DuckDuckGo, Ecosia)
+- [ ] Resubmit the sitemap after this branch deploys (it gains `/privacy/` and new lastmod dates)
 
-1. Go to https://search.google.com/search-console
-2. Click "Add property"
-3. Choose "URL prefix" and enter: `https://goodgradients.com`
-4. Verify via one of these methods:
-   - **DNS TXT record** (recommended): Add TXT record to DNS
-   - **HTML file**: Download and add to public folder
-   - **HTML tag**: Already have meta tag support
-5. After verification:
-   - Go to "Sitemaps" in left sidebar
-   - Submit: `https://goodgradients.com/sitemap.xml`
-   - Check "Coverage" report for any indexing issues
-   - Wait 2-7 days for initial indexing
+### Analytics and tracking
 
-#### Bing Webmaster Tools Steps
+- [x] PostHog wired in and loaded after idle (key supplied at build time by CI)
+- [x] Custom events: `gradient_copied`, `export_format_changed`, `favorite_toggled`, `animation_selected`, `share_link_copied`, `search_performed` _(branch; verified against a stubbed PostHog endpoint, not the real project)_
+- [x] `utm_*` parameters survive the URL rewrite and reach the pageview _(branch; same verification)_
+- [ ] Confirm the events and a UTM-tagged visit show up in the real PostHog project after deploy
+- [ ] Privacy policy reviewed against what is now sent (search terms are included in `search_performed`)
 
-1. Go to https://www.bing.com/webmasters
-2. Sign in with Microsoft account
-3. Click "Import from GSC" (easiest if GSC is already set up)
-   - OR manually add site and verify via DNS/file
-4. Submit sitemap if not auto-imported
-5. This also covers: Yahoo, DuckDuckGo, Ecosia
+### Landing page
 
-### Analytics Verification
+- [x] Mobile-responsive
+- [x] og-image.png (1200x630), favicon, PWA icons, all generated from one GG mark and the real data by `bun run brand` _(design)_
+- [x] One web manifest (`public/manifest.json`) with separate `any` and `maskable` icons; the plugin-generated duplicate is off _(design)_
+- [ ] Screenshots / GIF / demo video for launch posts
 
-- [x] PostHog configured and capturing pageviews
-- [ ] Verify key events tracked (copy gradient, favorite, export code)
-- [ ] Check UTM tracking working for launch links
+### Support and legal
 
-### Assets
+- [x] Support channel: GitHub Issues with bug, feature and gradient-submission templates
+- [x] Privacy policy, MIT license, copyright notice
 
-- [x] og-image.png (1200x630)
-- [x] Favicon (SVG)
-- [x] PWA icons
+### Launch promotion (need 2-3 channels)
+
+- [ ] Product Hunt
+- [ ] Hacker News "Show HN"
+- [ ] Reddit (r/webdev, r/css, r/SideProject)
+- [ ] Dev.to article
+- [ ] Twitter/X thread
+
+Draft copy for these is in the appendix.
 
 ---
 
-## Launch Promotion Playbook
+## Open decisions
 
-### Target Channels
+- [ ] **Ship the branch.** Review `launch/finish-unfinished`, merge to main, let CI deploy.
+- [ ] **Ship the design branch.** Review `launch/design` (it contains `launch/finish-unfinished`), merge, let CI deploy. Then check the social card with a link-preview debugger: crawlers cache the old image.
+- [x] ~~"500+ gradients" claim.~~ Resolved on `launch/design`: de-duplicated to 381 and every claim restated as the plain number.
+- [ ] **Design calls left to taste** (all on `launch/design`): the 40 names in `BEST_FIRST` (`src/lib/order.ts`); the wordmark's gradient full stop; an all-monospace interface; hearts in ink instead of red; the footer and empty-state copy; the renamed presets (Kingfisher, Violet Core, Indigo Dusk and twelve that took a duplicate's name).
+- [ ] **Launch copy below still says "500+" and "designer-curated".** It is draft copy and was left alone; rewrite it against the real number before posting.
+- [ ] **`keywords` meta tag** was removed with the rest of the filler meta (`language`, `revisit-after`). Search engines ignore all three; put it back if you disagree.
+- [ ] **`src/lib/export.ts`.** Nothing imports it; the modal builds its own export strings. Its Tailwind output was fixed on the branch, but the file is dead. Delete it, or route the modal through it.
+- [ ] **Browser history.** Every gradient change in the modal (arrow keys, type, each angle step) pushes a history entry, so Back can take many presses to leave. Decide whether in-modal changes should replace instead of push.
+- [ ] **Global shortcuts outside the modal.** `Space`, `c` and `f` are intercepted even when no modal is open; `Space` in particular is swallowed page-wide. Not changed on the branch.
+- [ ] **Search terms in analytics.** `search_performed` sends the query text (trimmed, lowercased, max 64 chars). Keep, or send only the length.
+- [ ] **Tracked build artefacts and the design export.** `bundle-stats.html`, `tsconfig*.tsbuildinfo` and `original/` are committed. Untrack or keep.
+- [ ] **Roadmap phases 2-3** in `TODO.md` (complex gradients library and beyond): schedule or shelve. `TODO.md` phase 1 still lists Animation Studio removal, which is done.
+- [ ] **Later (Done-Done-Done):** error tracking (Sentry), auto theme, gradient editor, AI gradient generator, collections, Figma plugin, VS Code extension.
+
+---
+
+## Key URLs
+
+| Resource       | URL                                                      |
+| -------------- | -------------------------------------------------------- |
+| Production     | https://goodgradients.com                                |
+| GitHub repo    | https://github.com/Appleby-Web-Services/goodgradients    |
+| Privacy policy | https://goodgradients.com/privacy/                       |
+| Sitemap        | https://goodgradients.com/sitemap.xml                    |
+| OG image       | https://goodgradients.com/og-image.png                   |
+| Search Console | https://search.google.com/search-console                 |
+| Bing Webmaster | https://www.bing.com/webmasters                          |
+
+---
+
+## Appendix: launch copy drafts
+
+#### Target Channels
 
 | Channel                          | Priority | Best Time           | Notes                  |
 | -------------------------------- | -------- | ------------------- | ---------------------- |
@@ -91,7 +164,7 @@
 | **Dev.to**                       | Medium   | Anytime             | Write build article    |
 | **Twitter/X**                    | Medium   | Launch day          | Thread with GIF        |
 
-### Product Hunt Launch
+#### Product Hunt Launch
 
 **Tagline (60 chars max):**
 
@@ -110,7 +183,7 @@
 > **What makes it different:**
 >
 > - 500+ designer-curated gradients (not random color combinations)
-> - 10+ eye-catching animations to make your UI memorable
+> - 8 eye-catching animations to make your UI memorable
 > - One-click export to CSS, Tailwind, SwiftUI, Kotlin, CSV, AI agents
 > - WCAG contrast checking so your text stays readable
 > - Shareable URLs - send gradients to teammates
@@ -134,7 +207,7 @@
 - [ ] Prepare social posts
 - [ ] Line up 5-10 supporters to upvote/comment
 
-### Hacker News
+#### Hacker News
 
 **Title:**
 
@@ -142,7 +215,7 @@
 
 **Post body (keep short):**
 
-> I built a gradient library with 500+ designer-curated presets and 10+ animation effects. Export to CSS, Tailwind, SwiftUI, Kotlin, CSV, or AI-ready descriptions.
+> I built a gradient library with 500+ designer-curated presets and 8 animation effects. Export to CSS, Tailwind, SwiftUI, Kotlin, CSV, or AI-ready descriptions.
 >
 > Useful for: landing pages, app backgrounds, buttons, brand identity, design systems.
 >
@@ -150,9 +223,9 @@
 >
 > https://goodgradients.com
 >
-> Open source: https://github.com/applebya/goodgradients
+> Open source: https://github.com/Appleby-Web-Services/goodgradients
 
-### Reddit Posts
+#### Reddit Posts
 
 **r/webdev Title:**
 
@@ -170,7 +243,7 @@
 >
 > **Features:**
 >
-> - 10+ eye-catching animation effects
+> - 8 eye-catching animation effects
 > - Export to CSS, Tailwind, SwiftUI, Kotlin, CSV, AI agents
 > - Linear, radial, and conic gradients
 > - WCAG contrast checking for readable text
@@ -181,11 +254,11 @@
 >
 > Link: https://goodgradients.com
 >
-> Open source: https://github.com/applebya/goodgradients
+> Open source: https://github.com/Appleby-Web-Services/goodgradients
 >
 > What do you use gradients for in your projects?
 
-### Twitter/X Thread
+#### Twitter/X Thread
 
 ```
 🎨 Good Gradients
@@ -206,40 +279,5 @@ https://goodgradients.com
 🧵 Here's what makes it different...
 ```
 
----
-
-## Key URLs
-
-| Resource              | URL                                       |
-| --------------------- | ----------------------------------------- |
-| Production            | https://goodgradients.com                 |
-| GitHub Repo           | https://github.com/applebya/goodgradients |
-| Privacy Policy        | https://goodgradients.com/privacy         |
-| Sitemap               | https://goodgradients.com/sitemap.xml     |
-| OG Image              | https://goodgradients.com/og-image.png    |
-| Google Search Console | https://search.google.com/search-console  |
-| Bing Webmaster        | https://www.bing.com/webmasters           |
-
----
-
-## Done-Done-Done (Mature) - Future
-
-- [ ] Steady user growth visible in PostHog
-- [ ] Sentry error tracking
-- [ ] Light/dark/auto theme
-- [ ] Gradient editor (custom colors)
-- [ ] AI gradient generator
-- [ ] Collections/palettes feature
-- [ ] Figma plugin
-- [ ] VS Code extension
-
----
-
-## Known Issues
-
-- Animation Studio modal needs removal (deprecated)
-- Some complex gradients render slowly on mobile
-
----
-
-_Last updated: January 31, 2026_
+Corrected on 2026-12-01: the animation count (was "10+") and the repository URL.
+Not yet corrected: the gradient count. These drafts predate the de-duplication; the real number is 381.
