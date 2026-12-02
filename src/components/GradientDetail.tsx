@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useState, useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "./Toast";
@@ -132,6 +133,8 @@ export function GradientDetail({
 }: GradientDetailProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  /* Same test the swatch labels use in index.css: no hover means touch. */
+  const isTouch = useMediaQuery("(hover: none)");
   const [codeTab, setCodeTab] = useState<CodeTab>("css");
   /* A text colour override belongs to the gradient it was picked against, so
      it is stored with that gradient's colours and ignored for any other. */
@@ -222,6 +225,7 @@ export function GradientDetail({
 
   if (!gradientDef) return null;
 
+  const press = isTouch ? "Tap" : "Click";
   const displayGradient = gradientToCSS(gradientDef);
   const colors = getGradientColors(gradientDef);
   const avgColor = getGradientAverageColor(colors);
@@ -538,7 +542,7 @@ ${selectedAnimation ? `Animation: ${selectedAnimation.name} (${selectedAnimation
         </button>
 
         <p className="absolute bottom-4 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-md bg-background px-2 py-1 text-center text-[11px] text-muted-foreground">
-          Click the code to copy it. Click anywhere else to close.
+          {press} the code to copy it. {press} anywhere else to close.
         </p>
       </div>,
       document.body,
@@ -625,7 +629,7 @@ ${selectedAnimation ? `Animation: ${selectedAnimation.name} (${selectedAnimation
                 {/* Its stops, paint-chip style: click one to copy it */}
                 <div
                   role="group"
-                  aria-label={`${spelling.Colors}, click to copy`}
+                  aria-label={`${spelling.Colors}, ${press.toLowerCase()} to copy`}
                   className="mt-3 flex flex-wrap gap-1.5"
                 >
                   {colors.map((color, i) => {
@@ -828,7 +832,7 @@ ${selectedAnimation ? `Animation: ${selectedAnimation.name} (${selectedAnimation
                           handleCopy(tc.color, `text-${i}`);
                         }}
                         aria-pressed={activeTextColor === tc.color}
-                        title={`${tc.name}, ${formatContrastRatio(tc.ratio)} against this gradient. Click to use and copy.`}
+                        title={`${tc.name}, ${formatContrastRatio(tc.ratio)} against this gradient. ${press} to use and copy.`}
                         className={cn(
                           "flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-xs",
                           activeTextColor === tc.color
