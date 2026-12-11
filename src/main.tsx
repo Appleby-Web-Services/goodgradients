@@ -8,10 +8,12 @@ import '@fontsource/molle/latin-400-italic.css';
 import { ToastProvider } from './components/Toast';
 import App from './App';
 import { initAnalytics } from './lib/analytics';
+import { initCloudflareBeacon } from './lib/cloudflare-beacon';
 import './index.css';
 
 // Initialize analytics
 initAnalytics();
+initCloudflareBeacon();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element not found');

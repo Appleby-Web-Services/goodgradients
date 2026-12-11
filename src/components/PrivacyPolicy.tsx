@@ -68,6 +68,11 @@ export function PrivacyPolicy() {
               None of it is tied to a name, an email address or an account, so
               I can't tell who you are from it.
             </p>
+            <p className="mt-3">
+              <strong className="text-foreground">Visit counts:</strong>{" "}
+              Cloudflare Web Analytics counts page views and how fast pages
+              load. It sets no cookies and doesn't follow you between sites.
+            </p>
           </section>
 
           <section>
@@ -109,7 +114,7 @@ export function PrivacyPolicy() {
             <h2 className="text-lg font-medium text-foreground mb-3">
               Third-Party Services
             </h2>
-            <p>I use two outside services:</p>
+            <p>I use three outside services:</p>
             <ul className="list-disc list-inside space-y-1 ml-4 mt-2">
               <li>
                 <strong className="text-foreground">GitHub Pages</strong> for
@@ -118,6 +123,10 @@ export function PrivacyPolicy() {
               <li>
                 <strong className="text-foreground">PostHog</strong> for
                 anonymous analytics
+              </li>
+              <li>
+                <strong className="text-foreground">Cloudflare Web Analytics</strong>{" "}
+                for cookieless visit counts
               </li>
             </ul>
           </section>
